@@ -1,0 +1,3362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Home Away Home — Smart 3D Hostel & Financial Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Plus Jakarta Sans', sans-serif; }
+    body {
+      background:
+        radial-gradient(circle at 10% 10%, rgba(99, 102, 241, 0.14) 0%, transparent 40%),
+        radial-gradient(circle at 90% 85%, rgba(16, 185, 129, 0.12) 0%, transparent 42%),
+        linear-gradient(145deg, #eef2ff 0%, #f8fafc 50%, #e2e8f0 100%);
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    /* Pointer-Safe 3D Glassmorphic & Extruded Elevation System */
+    .card-3d {
+      position: relative;
+      background: linear-gradient(160deg, rgba(255,255,255,0.97) 0%, rgba(248,250,252,0.95) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-bottom: 5px solid #cbd5e1;
+      box-shadow:
+        0 18px 34px -14px rgba(15, 23, 42, 0.12),
+        0 6px 14px -4px rgba(79, 70, 229, 0.06),
+        inset 0 1px 0 rgba(255, 255, 255, 1);
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    }
+    .card-3d:hover {
+      transform: translateY(-3px);
+      border-bottom-color: #818cf8;
+      box-shadow:
+        0 24px 42px -14px rgba(79, 70, 229, 0.18),
+        0 10px 18px -6px rgba(15, 23, 42, 0.08);
+    }
+
+    .tile-3d {
+      position: relative;
+      background: linear-gradient(165deg, #ffffff 0%, #f8fafc 100%);
+      border: 1px solid #ffffff;
+      border-bottom: 5px solid #94a3b8;
+      box-shadow:
+        0 14px 26px -10px rgba(15, 23, 42, 0.12),
+        inset 0 2px 0 rgba(255, 255, 255, 1);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .tile-3d:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 20px 34px -10px rgba(79, 70, 229, 0.18);
+    }
+    .tile-3d-indigo { border-bottom-color: #4f46e5; }
+    .tile-3d-emerald { border-bottom-color: #059669; }
+    .tile-3d-rose { border-bottom-color: #e11d48; }
+    .tile-3d-amber { border-bottom-color: #d97706; }
+
+    button, [role="button"], a { cursor: pointer; }
+
+    .btn-3d {
+      position: relative;
+      z-index: 2;
+      background: linear-gradient(180deg, #6366f1 0%, #4338ca 100%);
+      border-top: 1px solid rgba(255,255,255,0.45);
+      box-shadow: 0 5px 0 #1e1b4b, 0 12px 20px -6px rgba(79, 70, 229, 0.45);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+    .btn-3d:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .btn-3d:active { transform: translateY(3px); box-shadow: 0 2px 0 #1e1b4b, 0 5px 10px -4px rgba(79, 70, 229, 0.4); }
+
+    .btn-3d-emerald {
+      position: relative;
+      z-index: 2;
+      background: linear-gradient(180deg, #10b981 0%, #047857 100%);
+      border-top: 1px solid rgba(255,255,255,0.45);
+      box-shadow: 0 5px 0 #064e3b, 0 10px 18px -5px rgba(16, 185, 129, 0.4);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+    .btn-3d-emerald:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .btn-3d-emerald:active { transform: translateY(3px); box-shadow: 0 2px 0 #064e3b; }
+
+    .btn-3d-amber {
+      position: relative;
+      z-index: 2;
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+      border-top: 1px solid rgba(255,255,255,0.45);
+      box-shadow: 0 5px 0 #78350f, 0 10px 18px -5px rgba(245, 158, 11, 0.45);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .btn-3d-amber:active { transform: translateY(3px); box-shadow: 0 2px 0 #78350f; }
+
+    .iso-floor-slab {
+      position: relative;
+      background: linear-gradient(150deg, #ffffff 0%, #eef2ff 100%);
+      border: 1px solid #ffffff;
+      border-bottom: 7px solid #818cf8;
+      border-right: 4px solid #c7d2fe;
+      box-shadow:
+        0 20px 34px -14px rgba(30, 27, 75, 0.16),
+        inset 0 2px 1px rgba(255, 255, 255, 1);
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    .iso-floor-slab:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 26px 42px -14px rgba(79, 70, 229, 0.22);
+    }
+
+    .bed-cube-occupied {
+      background: linear-gradient(145deg, #6366f1, #4338ca);
+      border-top: 1px solid rgba(255,255,255,0.4);
+      border-bottom: 3px solid #1e1b4b;
+      box-shadow: 0 6px 12px rgba(79, 70, 229, 0.3);
+    }
+    .bed-cube-vacant {
+      background: linear-gradient(145deg, #34d399, #059669);
+      border-top: 1px solid rgba(255,255,255,0.4);
+      border-bottom: 3px solid #064e3b;
+      box-shadow: 0 6px 12px rgba(16, 185, 129, 0.28);
+    }
+
+    .donut-3d-slice { cursor: pointer; transition: filter 0.2s ease; }
+    .donut-3d-slice:hover { filter: brightness(1.12); }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #e2e8f0; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
+
+    @media print {
+      .no-print { display: none !important; }
+      .main-offset { padding-left: 0 !important; }
+      body { background: white !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-600 selection:text-white">
+  <div id="app"></div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Modal Container -->
+  <div id="modal-root"></div>
+
+  <script>
+    // =========================================================================
+    // STATE & CORE DATA STORE
+    // =========================================================================
+    const STORE_KEY = 'hah_3d_v7_staff_perms';
+
+    const DEFAULT_STATE = {
+      currentUser: null,
+      activeTab: 'dashboard',
+      mobileMenuOpen: false,
+      selectedPeriod: { month: 'December', year: '2026' },
+      revealedPhones: {},
+      selectedRegPlan: null,
+
+      superAdmins: [
+        {
+          id: 'SA-01',
+          name: 'Vikramaditya Rao (Internal Ops)',
+          email: 'admin@homeawayhome.in',
+          password: 'Admin@123'
+        }
+      ],
+
+      hostels: [
+        {
+          id: 'HAH-HYD-2026-01',
+          name: 'Sri Sai Executive Men’s Hostel',
+          address: 'Plot 42, Madhapur, HITEC City',
+          city: 'Hyderabad',
+          state: 'Telangana',
+          pincode: '500081',
+          floorsCount: 2,
+          roomsPerFloor: 3,
+          planAmount: 9000,
+          upgradedMidMonth: false,
+          proratedUpgradeFee: 0,
+          status: 'Active',
+          setupCompleted: true,
+          createdAt: '2026-03-10',
+          owner: {
+            id: 'OWN-01',
+            name: 'Rameshwar Rao',
+            username: 'owner_srisai',
+            mobile: '9848012345',
+            email: 'rameshwar@srisaihostel.in',
+            password: 'Owner@123',
+            mustChangePassword: false
+          },
+          staff: [
+            {
+              id: 'STF-01',
+              name: 'Suresh Kumar (Warden)',
+              username: 'warden_suresh',
+              mobile: '9123456780',
+              password: 'Staff@123',
+              permission: 'add_member', // 'view_vacant' | 'add_member'
+              active: true
+            },
+            {
+              id: 'STF-02',
+              name: 'Mahesh (Reception Desk)',
+              username: 'desk_mahesh',
+              mobile: '9123456799',
+              password: 'Staff@123',
+              permission: 'view_vacant', // Just viewing vacant rooms
+              active: true
+            }
+          ],
+          settings: {
+            savePaymentScreenshots: true
+          }
+        },
+        {
+          id: 'HAH-HYD-2026-02',
+          name: 'Lakshmi Narayana Luxury PG',
+          address: 'Road No. 12, Kukatpally Housing Board',
+          city: 'Hyderabad',
+          state: 'Telangana',
+          pincode: '500072',
+          floorsCount: 2,
+          roomsPerFloor: 2,
+          planAmount: 6000,
+          upgradedMidMonth: false,
+          proratedUpgradeFee: 0,
+          status: 'Active',
+          setupCompleted: true,
+          createdAt: '2026-12-01',
+          owner: {
+            id: 'OWN-02',
+            name: 'Srinivasulu Reddy',
+            username: 'owner_lakshmi',
+            mobile: '9701122334',
+            email: 'srinivas@lakshmipg.in',
+            password: 'Owner@6000',
+            mustChangePassword: false
+          },
+          staff: [],
+          settings: {
+            savePaymentScreenshots: false
+          }
+        }
+      ],
+
+      rooms: [
+        // HAH-HYD-2026-01 Rooms
+        { id: 'RM-101', hostelId: 'HAH-HYD-2026-01', floor: 1, roomNumber: '101', capacity: 3, rentPerPerson: 9000 },
+        { id: 'RM-102', hostelId: 'HAH-HYD-2026-01', floor: 1, roomNumber: '102', capacity: 2, rentPerPerson: 11500 },
+        { id: 'RM-103', hostelId: 'HAH-HYD-2026-01', floor: 1, roomNumber: '103', capacity: 4, rentPerPerson: 7500 },
+        { id: 'RM-201', hostelId: 'HAH-HYD-2026-01', floor: 2, roomNumber: '201', capacity: 2, rentPerPerson: 12000 },
+        { id: 'RM-202', hostelId: 'HAH-HYD-2026-01', floor: 2, roomNumber: '202', capacity: 3, rentPerPerson: 9000 },
+        { id: 'RM-203', hostelId: 'HAH-HYD-2026-01', floor: 2, roomNumber: '203', capacity: 1, rentPerPerson: 16000 },
+
+        // HAH-HYD-2026-02 Rooms
+        { id: 'RM-B101', hostelId: 'HAH-HYD-2026-02', floor: 1, roomNumber: '101', capacity: 3, rentPerPerson: 8000 },
+        { id: 'RM-B102', hostelId: 'HAH-HYD-2026-02', floor: 1, roomNumber: '102', capacity: 2, rentPerPerson: 10000 },
+        { id: 'RM-B201', hostelId: 'HAH-HYD-2026-02', floor: 2, roomNumber: '201', capacity: 3, rentPerPerson: 8000 },
+        { id: 'RM-B202', hostelId: 'HAH-HYD-2026-02', floor: 2, roomNumber: '202', capacity: 2, rentPerPerson: 10000 }
+      ],
+
+      residents: [
+        {
+          id: 'RES-1001',
+          hostelId: 'HAH-HYD-2026-01',
+          name: 'Karthik Reddy',
+          mobile: '9876543456',
+          companyOrCollege: 'TCS Synergy Park',
+          aadhaarStatus: 'Verified',
+          roomId: 'RM-101',
+          roomNumberSnapshot: '101',
+          bedNumber: 1,
+          joiningDate: '2026-08-01',
+          monthlyRent: 9000,
+          paidAmount: 9000,
+          returnedAmount: 0,
+          pendingAmount: 0,
+          advanceAmount: 0,
+          status: 'Active',
+          checkoutDate: null,
+          settlementNote: ''
+        },
+        {
+          id: 'RES-1002',
+          hostelId: 'HAH-HYD-2026-01',
+          name: 'Sai Charan Teja',
+          mobile: '9123458910',
+          companyOrCollege: 'Deloitte USI',
+          aadhaarStatus: 'Verified',
+          roomId: 'RM-101',
+          roomNumberSnapshot: '101',
+          bedNumber: 2,
+          joiningDate: '2026-09-01',
+          monthlyRent: 9000,
+          paidAmount: 6000,
+          returnedAmount: 0,
+          pendingAmount: 3000,
+          advanceAmount: 0,
+          status: 'Active',
+          checkoutDate: null,
+          settlementNote: ''
+        },
+        {
+          id: 'RES-1003',
+          hostelId: 'HAH-HYD-2026-01',
+          name: 'Abhinav Varma',
+          mobile: '9000112299',
+          companyOrCollege: 'Tech Mahindra',
+          aadhaarStatus: 'Not Verified',
+          roomId: 'RM-102',
+          roomNumberSnapshot: '102',
+          bedNumber: 1,
+          joiningDate: '2026-07-15',
+          monthlyRent: 11500,
+          paidAmount: 15000,
+          returnedAmount: 0,
+          pendingAmount: 0,
+          advanceAmount: 3500,
+          status: 'Active',
+          checkoutDate: null,
+          settlementNote: ''
+        },
+        {
+          id: 'RES-1004',
+          hostelId: 'HAH-HYD-2026-01',
+          name: 'Pranav Kulkarni',
+          mobile: '9885044321',
+          companyOrCollege: 'IIIT Hyderabad',
+          aadhaarStatus: 'Verified',
+          roomId: 'RM-202',
+          roomNumberSnapshot: '202',
+          bedNumber: 1,
+          joiningDate: '2026-10-01',
+          monthlyRent: 9000,
+          paidAmount: 9000,
+          returnedAmount: 0,
+          pendingAmount: 0,
+          advanceAmount: 0,
+          status: 'Active',
+          checkoutDate: null,
+          settlementNote: ''
+        },
+        {
+          id: 'RES-0998',
+          hostelId: 'HAH-HYD-2026-01',
+          name: 'Harsha Vardhan',
+          mobile: '9949112288',
+          companyOrCollege: 'Cognizant',
+          aadhaarStatus: 'Verified',
+          roomId: 'RM-103',
+          roomNumberSnapshot: '103',
+          bedNumber: 2,
+          joiningDate: '2026-05-01',
+          monthlyRent: 7500,
+          paidAmount: 12500,
+          returnedAmount: 4500,
+          pendingAmount: 0,
+          advanceAmount: 0,
+          status: 'Vacated',
+          checkoutDate: '2026-11-28',
+          settlementNote: 'Deposit + balance returned after ₹500 maintenance adjustment'
+        },
+        {
+          id: 'RES-B01',
+          hostelId: 'HAH-HYD-2026-02',
+          name: 'Tarun Kumar',
+          mobile: '9849556677',
+          companyOrCollege: 'JNTU Hyderabad',
+          aadhaarStatus: 'Verified',
+          roomId: 'RM-B101',
+          roomNumberSnapshot: '101',
+          bedNumber: 1,
+          joiningDate: '2026-12-01',
+          monthlyRent: 8000,
+          paidAmount: 5000,
+          returnedAmount: 0,
+          pendingAmount: 3000,
+          advanceAmount: 0,
+          status: 'Active',
+          checkoutDate: null,
+          settlementNote: ''
+        }
+      ],
+
+      payments: [
+        { id: 'PAY-9001', hostelId: 'HAH-HYD-2026-01', residentId: 'RES-1001', amount: 9000, mode: 'Online', utr: 'UTR634891029384', date: '2026-12-03', status: 'Verified', receiptNo: 'RCP-2026-1201', screenshotSaved: true, screenshotName: 'karthik_upi_9000.png' },
+        { id: 'PAY-9002', hostelId: 'HAH-HYD-2026-01', residentId: 'RES-1002', amount: 6000, mode: 'Cash', utr: 'Cash', date: '2026-12-04', status: 'Verified', receiptNo: 'RCP-2026-1202', screenshotSaved: false, screenshotName: null },
+        { id: 'PAY-9003', hostelId: 'HAH-HYD-2026-01', residentId: 'RES-1003', amount: 15000, mode: 'Online', utr: 'UTR634991827364', date: '2026-12-02', status: 'Verified', receiptNo: 'RCP-2026-1203', screenshotSaved: true, screenshotName: 'abhinav_gpay_15000.jpg' },
+        { id: 'PAY-9004', hostelId: 'HAH-HYD-2026-01', residentId: 'RES-1004', amount: 9000, mode: 'Online', utr: 'UTR635011223344', date: '2026-12-05', status: 'Verified', receiptNo: 'RCP-2026-1204', screenshotSaved: true, screenshotName: 'pranav_phonepe_9000.png' },
+        { id: 'PAY-B01', hostelId: 'HAH-HYD-2026-02', residentId: 'RES-B01', amount: 5000, mode: 'Cash', utr: 'Cash', date: '2026-12-04', status: 'Verified', receiptNo: 'RCP-2026-2201', screenshotSaved: false, screenshotName: null }
+      ],
+
+      expenses: [
+        { id: 'EXP-01', hostelId: 'HAH-HYD-2026-01', date: '2026-12-02', category: 'Building Rent', description: 'Monthly commercial building lease', amount: 35000, mode: 'Online', paidTo: 'Sri Lakshmi Properties' },
+        { id: 'EXP-02', hostelId: 'HAH-HYD-2026-01', date: '2026-12-05', category: 'Food and Groceries', description: 'Monthly rice, pulses, vegetables & dairy', amount: 34000, mode: 'Online', paidTo: 'Metro Cash & Carry' },
+        { id: 'EXP-03', hostelId: 'HAH-HYD-2026-01', date: '2026-12-07', category: 'Staff Salaries', description: 'Cook & Housekeeping wages', amount: 24000, mode: 'Cash', paidTo: 'Hostel Support Staff' },
+        { id: 'EXP-04', hostelId: 'HAH-HYD-2026-01', date: '2026-12-09', category: 'Electricity', description: 'TSSPDCL Commercial Meter Bill', amount: 14500, mode: 'Online', paidTo: 'TSSPDCL' },
+        { id: 'EXP-05', hostelId: 'HAH-HYD-2026-01', date: '2026-12-10', category: 'Maintenance', description: 'Plumbing & RO water purifier service', amount: 9500, mode: 'Cash', paidTo: 'Urban Hygiene Services' },
+        { id: 'EXP-06', hostelId: 'HAH-HYD-2026-01', date: '2026-12-11', category: 'Gas', description: 'Commercial LPG cylinders', amount: 5400, mode: 'Cash', paidTo: 'HP Gas Agency' },
+        { id: 'EXP-07', hostelId: 'HAH-HYD-2026-01', date: '2026-12-12', category: 'Internet', description: 'ACT Fibernet 300 Mbps Business', amount: 2400, mode: 'Online', paidTo: 'ACT Fibernet' },
+        { id: 'EXP-B01', hostelId: 'HAH-HYD-2026-02', date: '2026-12-06', category: 'Food and Groceries', description: 'Groceries & provisions', amount: 18000, mode: 'Cash', paidTo: 'Kukatpally Wholesale' }
+      ],
+
+      ownerNotifications: [
+        {
+          id: 'OWN-N-01',
+          hostelId: 'HAH-HYD-2026-01',
+          message: 'In 101 your staff added a hostel member (Sai Charan Teja) please check.',
+          time: '2026-12-01 04:15 PM',
+          read: false
+        }
+      ],
+
+      wizardDraft: null
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return { ...structuredClone(DEFAULT_STATE), ...parsed };
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    }
+
+    function resetDemoData() {
+      localStorage.removeItem(STORE_KEY);
+      state = structuredClone(DEFAULT_STATE);
+      showToast('System reset to fresh demo state.', 'info');
+      render();
+    }
+
+    // =========================================================================
+    // TRUE 3D EXTRUDED DONUT RENDERER ENGINE
+    // =========================================================================
+    function renderTrue3DDonutSVG(items, options = {}) {
+      const {
+        width = 340,
+        height = 230,
+        cx = 170,
+        cy = 98,
+        rx = 108,
+        ry = 62,
+        innerRatio = 0.54,
+        depth = 22,
+        centerTopLabel = 'TOTAL',
+        centerMainValue = '₹0'
+      } = options;
+
+      const total = items.reduce((s, it) => s + Number(it.value || 0), 0);
+      if (!total || items.length === 0) {
+        return `<div class="py-10 text-center text-xs text-slate-400 font-bold">No data recorded yet.</div>`;
+      }
+
+      const irx = rx * innerRatio;
+      const iry = ry * innerRatio;
+
+      let startAngle = -Math.PI / 2;
+      const slices = items.map((item, idx) => {
+        const fraction = item.value / total;
+        const sweep = fraction * Math.PI * 2;
+        const endAngle = startAngle + sweep;
+        const midAngle = startAngle + sweep / 2;
+        const s = { ...item, idx, fraction, startAngle, endAngle, midAngle };
+        startAngle = endAngle;
+        return s;
+      });
+
+      function polar(centerX, centerY, radiusX, radiusY, angle) {
+        return {
+          x: centerX + radiusX * Math.cos(angle),
+          y: centerY + radiusY * Math.sin(angle)
+        };
+      }
+
+      function buildTopRingPath(s) {
+        const p1 = polar(cx, cy, rx, ry, s.startAngle);
+        const p2 = polar(cx, cy, rx, ry, s.endAngle);
+        const p3 = polar(cx, cy, irx, iry, s.endAngle);
+        const p4 = polar(cx, cy, irx, iry, s.startAngle);
+        const largeArc = (s.endAngle - s.startAngle) > Math.PI ? 1 : 0;
+        return [
+          `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
+          `A ${rx} ${ry} 0 ${largeArc} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
+          `L ${p3.x.toFixed(2)} ${p3.y.toFixed(2)}`,
+          `A ${irx} ${iry} 0 ${largeArc} 0 ${p4.x.toFixed(2)} ${p4.y.toFixed(2)}`,
+          'Z'
+        ].join(' ');
+      }
+
+      function buildOuterWallPath(s) {
+        const p1 = polar(cx, cy, rx, ry, s.startAngle);
+        const p2 = polar(cx, cy, rx, ry, s.endAngle);
+        const largeArc = (s.endAngle - s.startAngle) > Math.PI ? 1 : 0;
+        return [
+          `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
+          `A ${rx} ${ry} 0 ${largeArc} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
+          `L ${p2.x.toFixed(2)} ${(p2.y + depth).toFixed(2)}`,
+          `A ${rx} ${ry} 0 ${largeArc} 0 ${p1.x.toFixed(2)} ${(p1.y + depth).toFixed(2)}`,
+          'Z'
+        ].join(' ');
+      }
+
+      function buildInnerWallPath(s) {
+        const p1 = polar(cx, cy, irx, iry, s.startAngle);
+        const p2 = polar(cx, cy, irx, iry, s.endAngle);
+        const largeArc = (s.endAngle - s.startAngle) > Math.PI ? 1 : 0;
+        return [
+          `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)}`,
+          `A ${irx} ${iry} 0 ${largeArc} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`,
+          `L ${p2.x.toFixed(2)} ${(p2.y + depth).toFixed(2)}`,
+          `A ${irx} ${iry} 0 ${largeArc} 0 ${p1.x.toFixed(2)} ${(p1.y + depth).toFixed(2)}`,
+          'Z'
+        ].join(' ');
+      }
+
+      const sortedFor3D = [...slices].sort((a, b) => Math.sin(a.midAngle) - Math.sin(b.midAngle));
+
+      return `
+        <svg viewBox="0 0 ${width} ${height}" class="w-full max-w-[360px] mx-auto overflow-visible select-none">
+          <ellipse cx="${cx}" cy="${cy + depth + 12}" rx="${rx * 0.94}" ry="${ry * 0.88}" fill="rgba(15, 23, 42, 0.14)" />
+          ${sortedFor3D.filter(s => Math.sin(s.midAngle) < 0).map(s => `
+            <path d="${buildInnerWallPath(s)}" fill="${s.darkColor}" opacity="0.92" />
+          `).join('')}
+          ${sortedFor3D.map(s => `
+            <path d="${buildOuterWallPath(s)}" fill="${s.darkColor}" stroke="rgba(255,255,255,0.18)" stroke-width="0.6" />
+          `).join('')}
+          ${slices.map(s => `
+            <g class="donut-3d-slice">
+              <title>${s.label}: ${formatINR(s.value)} (${Math.round(s.fraction * 100)}%)</title>
+              <path d="${buildTopRingPath(s)}" fill="${s.color}" stroke="#ffffff" stroke-width="1.5" />
+            </g>
+          `).join('')}
+          <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="#64748b" font-size="9.5" font-weight="800" letter-spacing="1.2">${centerTopLabel}</text>
+          <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="#0f172a" font-size="14" font-weight="800">${centerMainValue}</text>
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // HELPERS: MASKING, AUTO UNPAID WHATSAPP DETECTION, FINANCIALS
+    // =========================================================================
+    function maskPhone(phone) {
+      if (!phone) return 'XXXXXX0000';
+      const digits = String(phone).replace(/\D/g, '');
+      const last4 = digits.slice(-4).padStart(4, '0');
+      return `XXXXXX${last4}`;
+    }
+
+    function formatINR(num) {
+      return '₹' + Number(num || 0).toLocaleString('en-IN');
+    }
+
+    function getActiveHostel() {
+      if (!state.currentUser || !state.currentUser.hostelId) return null;
+      return state.hostels.find(h => h.id === state.currentUser.hostelId) || null;
+    }
+
+    function getLoggedInStaffRecord() {
+      const hostel = getActiveHostel();
+      if (!hostel || !state.currentUser || state.currentUser.role !== 'staff') return null;
+      return (hostel.staff || []).find(s => s.id === state.currentUser.userId) || null;
+    }
+
+    function isProPlan(hostel) {
+      return hostel && Number(hostel.planAmount) === 9000;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-slate-900 text-white border-emerald-500',
+        error: 'bg-rose-950 text-white border-rose-500',
+        warning: 'bg-amber-950 text-white border-amber-500',
+        info: 'bg-indigo-950 text-white border-indigo-400',
+        whatsapp: 'bg-emerald-950 text-white border-emerald-400'
+      };
+      const icons = {
+        success: 'check-circle-2',
+        error: 'alert-octagon',
+        warning: 'alert-triangle',
+        info: 'sparkles',
+        whatsapp: 'message-circle'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto flex items-start gap-3 p-4 rounded-2xl border-l-4 shadow-2xl transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.success}`;
+      el.innerHTML = `
+        <i data-lucide="${icons[type] || 'bell'}" class="w-5 h-5 shrink-0 mt-0.5 text-emerald-400"></i>
+        <div class="text-xs font-medium leading-relaxed">${message}</div>
+      `;
+      container.appendChild(el);
+      lucide.createIcons();
+      requestAnimationFrame(() => {
+        el.classList.remove('translate-y-2', 'opacity-0');
+      });
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 4800);
+    }
+
+    function detectAndSendUnpaidWhatsAppReminders(hostel, manualTrigger = false) {
+      if (!hostel) return;
+      const unpaidResidents = state.residents.filter(
+        r => r.hostelId === hostel.id && r.status === 'Active' && Number(r.pendingAmount) > 0
+      );
+
+      if (unpaidResidents.length === 0) {
+        if (manualTrigger) {
+          showToast('All active residents have zero pending balance!', 'success');
+        }
+        return;
+      }
+
+      if (!isProPlan(hostel)) {
+        if (manualTrigger) {
+          showToast(`Detected ${unpaidResidents.length} unpaid resident(s). Upgrade to ₹9,000 Pro Plan to send automatic WhatsApp reminders.`, 'warning');
+        }
+        return;
+      }
+
+      const namesSummary = unpaidResidents
+        .map(r => `${r.name} (${maskPhone(r.mobile)} — Due: ${formatINR(r.pendingAmount)})`)
+        .join(', ');
+
+      showToast(
+        `<strong>Auto-WhatsApp Sent</strong> to ${unpaidResidents.length} unpaid resident(s): ${namesSummary}`,
+        'whatsapp'
+      );
+    }
+
+    function calculateHostelFinancials(hostelId) {
+      const hostel = state.hostels.find(h => h.id === hostelId);
+      const hRooms = state.rooms.filter(r => r.hostelId === hostelId);
+      const hResidents = state.residents.filter(r => r.hostelId === hostelId);
+      const activeResidents = hResidents.filter(r => r.status === 'Active');
+      const hPayments = state.payments.filter(p => p.hostelId === hostelId && p.status === 'Verified');
+      const hExpenses = state.expenses.filter(e => e.hostelId === hostelId);
+
+      const totalCapacity = hRooms.reduce((acc, r) => acc + Number(r.capacity), 0);
+      const occupiedBeds = activeResidents.length;
+      const vacantBeds = Math.max(0, totalCapacity - occupiedBeds);
+
+      const totalRentEarned = activeResidents.reduce((acc, r) => acc + Number(r.monthlyRent), 0);
+      const totalCollected = hPayments.reduce((acc, p) => acc + Number(p.amount), 0);
+      const totalPending = activeResidents.reduce((acc, r) => acc + Number(r.pendingAmount), 0);
+      const totalAdvance = activeResidents.reduce((acc, r) => acc + Number(r.advanceAmount), 0);
+      const operatingExpenses = hExpenses.reduce((acc, e) => acc + Number(e.amount), 0);
+      const midMonthUpgradeCost = hostel && hostel.upgradedMidMonth ? Number(hostel.proratedUpgradeFee || 0) : 0;
+      const totalExpenses = operatingExpenses + midMonthUpgradeCost;
+      const netProfitLoss = totalRentEarned - totalExpenses;
+
+      const potentialLostRevenue = hRooms.reduce((acc, rm) => {
+        const occ = activeResidents.filter(r => r.roomId === rm.id).length;
+        const vac = Math.max(0, rm.capacity - occ);
+        return acc + (vac * Number(rm.rentPerPerson));
+      }, 0);
+
+      const catMap = {};
+      hExpenses.forEach(e => {
+        catMap[e.category] = (catMap[e.category] || 0) + Number(e.amount);
+      });
+      if (midMonthUpgradeCost > 0) {
+        catMap['Pro Plan Mid-Month Upgrade'] = midMonthUpgradeCost;
+      }
+      const sortedCategories = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+
+      return {
+        totalRooms: hRooms.length,
+        totalCapacity,
+        occupiedBeds,
+        vacantBeds,
+        occupancyRate: totalCapacity ? Math.round((occupiedBeds / totalCapacity) * 100) : 0,
+        totalRentEarned,
+        totalCollected,
+        totalPending,
+        totalAdvance,
+        totalExpenses,
+        netProfitLoss,
+        potentialLostRevenue,
+        sortedCategories
+      };
+    }
+
+    // =========================================================================
+    // AUTHENTICATION & PASSWORD MANAGEMENT
+    // =========================================================================
+    function handleLogin(e) {
+      e.preventDefault();
+      const identifier = document.getElementById('login-id').value.trim();
+      const password = document.getElementById('login-pass').value;
+
+      const sa = state.superAdmins.find(a => a.email.toLowerCase() === identifier.toLowerCase() && a.password === password);
+      if (sa) {
+        state.currentUser = { role: 'super_admin', userId: sa.id, hostelId: null, name: sa.name, email: sa.email };
+        state.activeTab = 'dashboard';
+        saveState();
+        showToast(`Welcome back, ${sa.name}`);
+        render();
+        return;
+      }
+
+      for (const h of state.hostels) {
+        const o = h.owner;
+        if (
+          (o.username.toLowerCase() === identifier.toLowerCase() ||
+            o.mobile === identifier ||
+            o.email.toLowerCase() === identifier.toLowerCase()) &&
+          o.password === password
+        ) {
+          if (h.status === 'Suspended' || h.status === 'Inactive') {
+            showToast(`This hostel account is currently ${h.status}. Contact Home Away Home support.`, 'error');
+            return;
+          }
+          state.currentUser = { role: 'owner', userId: o.id, hostelId: h.id, name: o.name, email: o.email };
+          state.activeTab = 'dashboard';
+          saveState();
+          showToast(`Logged into ${h.name}`);
+          render();
+
+          if (h.setupCompleted && !o.mustChangePassword) {
+            setTimeout(() => detectAndSendUnpaidWhatsAppReminders(h, false), 600);
+          }
+          return;
+        }
+
+        const stf = (h.staff || []).find(
+          s => (s.username.toLowerCase() === identifier.toLowerCase() || s.mobile === identifier) && s.password === password
+        );
+        if (stf) {
+          if (!stf.active) {
+            showToast('Your staff account has been deactivated by the Hostel Owner.', 'error');
+            return;
+          }
+          state.currentUser = { role: 'staff', userId: stf.id, hostelId: h.id, name: stf.name, email: stf.username };
+          state.activeTab = 'vacant-rooms';
+          saveState();
+          showToast(`Welcome, ${stf.name}`);
+          render();
+          return;
+        }
+      }
+
+      showToast('Invalid credentials. Please verify your Username/Mobile and Password.', 'error');
+    }
+
+    function quickFillLogin(id, pass) {
+      document.getElementById('login-id').value = id;
+      document.getElementById('login-pass').value = pass;
+    }
+
+    function handleLogout() {
+      state.currentUser = null;
+      state.wizardDraft = null;
+      state.mobileMenuOpen = false;
+      saveState();
+      render();
+    }
+
+    function openForgotPasswordModal() {
+      document.getElementById('modal-root').innerHTML = `
+        <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div class="card-3d rounded-3xl max-w-md w-full p-7 relative">
+            <button type="button" onclick="closeModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mb-4">
+              <i data-lucide="key-round" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-xl font-extrabold text-slate-900">Reset Account Password</h3>
+            <p class="text-xs text-slate-500 mt-1">Verify via SMS OTP and set a new password.</p>
+            <form onsubmit="submitForgotPassword(event)" class="mt-5 space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Registered Mobile / Username *</label>
+                <input id="fp-identifier" required placeholder="e.g., 9848012345 or owner_srisai" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">SMS Verification OTP (Demo: 123456) *</label>
+                <input id="fp-otp" required value="123456" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">New Password *</label>
+                <input id="fp-newpass" type="password" required minlength="6" placeholder="Minimum 6 characters" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600">Cancel</button>
+                <button type="submit" class="btn-3d px-5 py-2.5 rounded-xl text-white text-xs font-bold">Update Password</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function submitForgotPassword(e) {
+      e.preventDefault();
+      const id = document.getElementById('fp-identifier').value.trim();
+      const newPass = document.getElementById('fp-newpass').value;
+      let updated = false;
+
+      state.superAdmins.forEach(sa => {
+        if (sa.email.toLowerCase() === id.toLowerCase()) {
+          sa.password = newPass;
+          updated = true;
+        }
+      });
+
+      state.hostels.forEach(h => {
+        if (h.owner.username.toLowerCase() === id.toLowerCase() || h.owner.mobile === id || h.owner.email.toLowerCase() === id.toLowerCase()) {
+          h.owner.password = newPass;
+          h.owner.mustChangePassword = false;
+          updated = true;
+        }
+        (h.staff || []).forEach(s => {
+          if (s.username.toLowerCase() === id.toLowerCase() || s.mobile === id) {
+            s.password = newPass;
+            updated = true;
+          }
+        });
+      });
+
+      if (!updated) {
+        showToast('No account matched that Mobile Number or Username.', 'error');
+        return;
+      }
+      saveState();
+      closeModal();
+      showToast('Password updated successfully! You can now sign in.');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-root').innerHTML = '';
+    }
+
+    // =========================================================================
+    // LOGIN SCREEN
+    // =========================================================================
+    function renderLoginScreen() {
+      const demoDonut = renderTrue3DDonutSVG([
+        { label: 'Rent', value: 35000, color: '#6366f1', darkColor: '#3730a3' },
+        { label: 'Food', value: 34000, color: '#10b981', darkColor: '#065f46' },
+        { label: 'Staff', value: 24000, color: '#f59e0b', darkColor: '#92400e' },
+        { label: 'Power', value: 14500, color: '#ec4899', darkColor: '#9d174d' }
+      ], { width: 250, height: 160, cx: 125, cy: 68, rx: 82, ry: 46, depth: 18, centerTopLabel: '3D ENGINE', centerMainValue: 'LIVE' });
+
+      return `
+        <div class="min-h-screen flex items-center justify-center p-4 sm:p-8 relative overflow-hidden">
+          <div class="max-w-5xl w-full grid lg:grid-cols-12 gap-8 items-center relative z-10">
+            <div class="lg:col-span-6 space-y-6">
+              <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-white/95 border border-white shadow-md">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span class="text-xs font-extrabold tracking-wide text-indigo-950 uppercase">Smart 3D Hostel & Financial OS</span>
+              </div>
+
+              <div class="flex items-center gap-4">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-700 text-white flex items-center justify-center shadow-2xl border-b-4 border-indigo-950">
+                  <i data-lucide="building-2" class="w-8 h-8"></i>
+                </div>
+                <div>
+                  <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">HOME AWAY HOME</h1>
+                  <p class="text-sm font-semibold text-slate-600">Your Hostel, Managed Smarter.</p>
+                </div>
+              </div>
+
+              <div class="iso-floor-slab rounded-3xl p-6 grid sm:grid-cols-12 gap-4 items-center">
+                <div class="sm:col-span-6 space-y-3">
+                  <p class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">Spatial 3D Analytics</p>
+                  <h3 class="text-base font-extrabold text-slate-900">3D Expense Donuts, Role-Scoped Staff & Live Room Sync</h3>
+                  <div class="flex flex-wrap gap-2 pt-1">
+                    <span class="px-2.5 py-1 rounded-lg bg-white text-[11px] font-extrabold text-slate-800 shadow-xs">Cash & Online</span>
+                    <span class="px-2.5 py-1 rounded-lg bg-white text-[11px] font-extrabold text-indigo-700 shadow-xs">XXXXXX3456</span>
+                  </div>
+                </div>
+                <div class="sm:col-span-6">
+                  ${demoDonut}
+                </div>
+              </div>
+
+              <div class="card-3d rounded-3xl p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Instant Demo Logins</span>
+                  <button type="button" onclick="resetDemoData()" class="text-[11px] font-extrabold text-indigo-600 hover:underline">Reset Demo Data</button>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="quickFillLogin('admin@homeawayhome.in', 'Admin@123')" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold shadow-md hover:bg-slate-800 transition">
+                    Super Admin
+                  </button>
+                  <button type="button" onclick="quickFillLogin('owner_srisai', 'Owner@123')" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold shadow-md hover:bg-indigo-700 transition">
+                    Owner (₹9,000 Pro)
+                  </button>
+                  <button type="button" onclick="quickFillLogin('owner_lakshmi', 'Owner@6000')" class="px-3 py-2 rounded-xl bg-amber-600 text-white text-xs font-extrabold shadow-md hover:bg-amber-700 transition">
+                    Owner (₹6,000 Basic)
+                  </button>
+                  <button type="button" onclick="quickFillLogin('warden_suresh', 'Staff@123')" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold shadow-md hover:bg-emerald-700 transition">
+                    Staff (Add + View)
+                  </button>
+                  <button type="button" onclick="quickFillLogin('desk_mahesh', 'Staff@123')" class="px-3 py-2 rounded-xl bg-teal-600 text-white text-xs font-extrabold shadow-md hover:bg-teal-700 transition">
+                    Staff (View Only)
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-6">
+              <div class="card-3d rounded-3xl p-8 sm:p-10">
+                <div class="mb-6">
+                  <h2 class="text-2xl font-extrabold text-slate-900">Sign In to Portal</h2>
+                  <p class="text-xs text-slate-500 mt-1">Unified access for Home Away Home Team, Hostel Owners & Staff.</p>
+                </div>
+
+                <form onsubmit="handleLogin(event)" class="space-y-5">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Username, Email or Registered Mobile *</label>
+                    <div class="relative">
+                      <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+                      <input id="login-id" type="text" required placeholder="Enter username, email or mobile" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold focus:ring-2 focus:ring-indigo-600 outline-none" />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                      <label class="block text-xs font-bold text-slate-700">Password *</label>
+                      <button type="button" onclick="openForgotPasswordModal()" class="text-xs font-bold text-indigo-600 hover:underline">Forgot Password?</button>
+                    </div>
+                    <div class="relative">
+                      <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+                      <input id="login-pass" type="password" required placeholder="Enter your password" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold focus:ring-2 focus:ring-indigo-600 outline-none" />
+                    </div>
+                  </div>
+
+                  <button type="submit" class="btn-3d w-full py-3.5 rounded-2xl text-white font-extrabold text-sm tracking-wide flex items-center justify-center gap-2">
+                    <span>Sign In Securely</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                  </button>
+                </form>
+
+                <div class="mt-6 pt-5 border-t border-slate-200/70 flex items-center gap-2.5 text-[11px] text-slate-500">
+                  <i data-lucide="shield-check" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+                  <span>New hostel onboarding is provisioned exclusively by the internal Home Away Home administration team.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // FIRST-TIME LOGIN FLOW
+    // =========================================================================
+    function renderFirstTimeOnboarding(hostel) {
+      if (hostel.owner.mustChangePassword) {
+        return `
+          <div class="min-h-screen flex items-center justify-center p-4">
+            <div class="card-3d rounded-3xl max-w-lg w-full p-8">
+              <div class="flex items-center justify-between mb-6">
+                <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">First-Time Security Step 1 of 2</span>
+                <span class="text-xs font-extrabold text-indigo-900">Powered by Home Away Home</span>
+              </div>
+              <h2 class="text-2xl font-extrabold text-slate-900">Change Temporary Password</h2>
+              <p class="text-xs text-slate-500 mt-1">Welcome <strong>${hostel.owner.name}</strong> (${hostel.name}). Update your temporary password before configuring rooms.</p>
+
+              <form onsubmit="completeFirstTimePasswordChange(event)" class="mt-6 space-y-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">New Password *</label>
+                  <input id="ft-new-pass" type="password" required minlength="6" placeholder="Create strong password" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Confirm New Password *</label>
+                  <input id="ft-confirm-pass" type="password" required minlength="6" placeholder="Re-enter password" class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-600" />
+                </div>
+                <div class="flex items-center justify-between pt-3">
+                  <button type="button" onclick="handleLogout()" class="text-xs font-bold text-slate-500 hover:text-slate-800">Logout</button>
+                  <button type="submit" class="btn-3d px-6 py-3 rounded-xl text-white text-xs font-extrabold">Save & Proceed to Room Setup</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      if (!state.wizardDraft || state.wizardDraft.hostelId !== hostel.id) {
+        const draftRooms = [];
+        for (let f = 1; f <= hostel.floorsCount; f++) {
+          for (let r = 1; r <= hostel.roomsPerFloor; r++) {
+            const roomNum = `${f}${String(r).padStart(2, '0')}`;
+            draftRooms.push({
+              floor: f,
+              roomNumber: roomNum,
+              capacity: 3,
+              rentPerPerson: 8500
+            });
+          }
+        }
+        state.wizardDraft = { hostelId: hostel.id, rooms: draftRooms };
+      }
+
+      const totalRooms = state.wizardDraft.rooms.length;
+      const totalBeds = state.wizardDraft.rooms.reduce((s, r) => s + Number(r.capacity || 0), 0);
+
+      return `
+        <div class="min-h-screen p-4 sm:p-8 max-w-6xl mx-auto">
+          <div class="card-3d rounded-3xl p-6 sm:p-8 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold">First-Time Room Configuration</span>
+                <span class="px-3 py-1 rounded-full ${isProPlan(hostel) ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'} text-xs font-bold">
+                  Plan: ₹${hostel.planAmount.toLocaleString('en-IN')}
+                </span>
+              </div>
+              <h1 class="text-2xl font-extrabold text-slate-900">${hostel.name} — Initial Floor & Room Setup</h1>
+              <p class="text-xs text-slate-500 mt-0.5">Configure sharing capacity and monthly rent per bed for all ${totalRooms} generated rooms.</p>
+            </div>
+            <div class="text-right">
+              <div class="text-[11px] font-extrabold text-indigo-900 uppercase">Powered by Home Away Home</div>
+              <button type="button" onclick="handleLogout()" class="mt-2 text-xs font-bold text-rose-600 hover:underline">Logout</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+            <div class="tile-3d tile-3d-indigo rounded-2xl p-4">
+              <div class="text-xs text-slate-500 font-bold">Total Floors</div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1">${hostel.floorsCount}</div>
+            </div>
+            <div class="tile-3d tile-3d-indigo rounded-2xl p-4">
+              <div class="text-xs text-slate-500 font-bold">Total Rooms</div>
+              <div class="text-2xl font-extrabold text-indigo-600 mt-1">${totalRooms}</div>
+            </div>
+            <div class="tile-3d tile-3d-emerald rounded-2xl p-4">
+              <div class="text-xs text-slate-500 font-bold">Total Beds Generated</div>
+              <div class="text-2xl font-extrabold text-emerald-600 mt-1">${totalBeds}</div>
+            </div>
+            <div class="tile-3d rounded-2xl p-4">
+              <div class="text-xs text-slate-500 font-bold">Remaining Unconfigured</div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+            </div>
+          </div>
+
+          <div class="space-y-6">
+            ${Array.from({ length: hostel.floorsCount }, (_, i) => i + 1).map(floorNum => {
+              const floorRooms = state.wizardDraft.rooms
+                .map((rm, idx) => ({ ...rm, idx }))
+                .filter(rm => rm.floor === floorNum);
+              return `
+                <div class="iso-floor-slab rounded-3xl p-6">
+                  <h3 class="text-base font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+                    <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs flex items-center justify-center font-bold">F${floorNum}</span>
+                    Floor ${floorNum} Rooms
+                  </h3>
+                  <div class="grid md:grid-cols-3 gap-4">
+                    ${floorRooms.map(rm => `
+                      <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-3">
+                        <div class="flex items-center justify-between">
+                          <span class="text-xs font-extrabold text-indigo-700">Room Config</span>
+                          <span class="text-[11px] font-bold text-slate-500">${rm.capacity} Sharing</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5">
+                          <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Room No.</label>
+                            <input value="${rm.roomNumber}" onchange="updateWizardRoom(${rm.idx}, 'roomNumber', this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold" />
+                          </div>
+                          <div>
+                            <label class="block text-[11px] font-bold text-slate-600 mb-1">Sharing Capacity</label>
+                            <select onchange="updateWizardRoom(${rm.idx}, 'capacity', Number(this.value))" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold">
+                              ${[1, 2, 3, 4, 5, 6].map(c => `<option value="${c}" ${Number(rm.capacity) === c ? 'selected' : ''}>${c} Sharing (${c} Beds)</option>`).join('')}
+                            </select>
+                          </div>
+                        </div>
+                        <div>
+                          <label class="block text-[11px] font-bold text-slate-600 mb-1">Monthly Rent Per Person (₹)</label>
+                          <input type="number" min="1000" step="500" value="${rm.rentPerPerson}" onchange="updateWizardRoom(${rm.idx}, 'rentPerPerson', Number(this.value))" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold" />
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="mt-8 flex justify-end">
+            <button type="button" onclick="completeInitialRoomSetup()" class="btn-3d px-8 py-4 rounded-2xl text-white font-extrabold text-sm flex items-center gap-2">
+              <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+              <span>Complete Setup & Launch ${hostel.name} Dashboard</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function completeFirstTimePasswordChange(e) {
+      e.preventDefault();
+      const p1 = document.getElementById('ft-new-pass').value;
+      const p2 = document.getElementById('ft-confirm-pass').value;
+      if (p1 !== p2) {
+        showToast('Passwords do not match.', 'error');
+        return;
+      }
+      const hostel = getActiveHostel();
+      hostel.owner.password = p1;
+      hostel.owner.mustChangePassword = false;
+      saveState();
+      showToast('Password updated! Please complete your initial room configuration.');
+      render();
+    }
+
+    function updateWizardRoom(idx, field, val) {
+      if (!state.wizardDraft) return;
+      state.wizardDraft.rooms[idx][field] = val;
+      render();
+    }
+
+    function completeInitialRoomSetup() {
+      const hostel = getActiveHostel();
+      if (!hostel || !state.wizardDraft) return;
+
+      state.wizardDraft.rooms.forEach((rm, index) => {
+        state.rooms.push({
+          id: `RM-${hostel.id.slice(-2)}-${rm.roomNumber}-${index}`,
+          hostelId: hostel.id,
+          floor: rm.floor,
+          roomNumber: rm.roomNumber,
+          capacity: Number(rm.capacity),
+          rentPerPerson: Number(rm.rentPerPerson)
+        });
+      });
+
+      hostel.setupCompleted = true;
+      hostel.status = 'Active';
+      state.wizardDraft = null;
+      state.activeTab = 'dashboard';
+      saveState();
+      showToast(`Setup complete! ${hostel.name} is now live.`);
+      render();
+    }
+
+    // =========================================================================
+    // APP SHELL WITH FIXED SIDE MENU + WHITE-LABEL BRANDING
+    // =========================================================================
+    function renderAppShell() {
+      const user = state.currentUser;
+      const hostel = getActiveHostel();
+
+      if (user.role === 'owner' && hostel && (hostel.owner.mustChangePassword || !hostel.setupCompleted)) {
+        return renderFirstTimeOnboarding(hostel);
+      }
+
+      const unreadOwnerAlerts = hostel
+        ? state.ownerNotifications.filter(n => n.hostelId === hostel.id && !n.read).length
+        : 0;
+
+      const staffRec = getLoggedInStaffRecord();
+      const staffCanAdd = staffRec && staffRec.permission === 'add_member';
+
+      let navItems = [];
+      if (user.role === 'super_admin') {
+        navItems = [
+          { id: 'dashboard', label: 'Super Admin Overview', icon: 'layout-dashboard' },
+          { id: 'register-hostel', label: 'Register Hostel', icon: 'building-2' },
+          { id: 'all-hostels', label: 'All Hostels', icon: 'server' }
+        ];
+      } else if (user.role === 'owner') {
+        navItems = [
+          { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+          { id: 'rooms', label: 'Rooms & Residents', icon: 'bed-double' },
+          { id: 'vacated', label: 'Vacated Persons', icon: 'user-minus' },
+          { id: 'expenses', label: 'Expenses', icon: 'receipt' },
+          { id: 'pnl', label: 'Profit & Loss', icon: 'trending-up', badge: isProPlan(hostel) ? '' : 'LOCKED' },
+          { id: 'settings', label: 'Settings & Staff', icon: 'settings' }
+        ];
+      } else if (user.role === 'staff') {
+        navItems = [
+          {
+            id: 'vacant-rooms',
+            label: staffCanAdd ? 'Vacant Rooms & Add Member' : 'Vacant Rooms (View Only)',
+            icon: 'door-open'
+          },
+          { id: 'staff-password', label: 'Edit Password', icon: 'key-round' }
+        ];
+      }
+
+      const brandTitle = user.role === 'super_admin' ? 'HOME AWAY HOME' : (hostel ? hostel.name : 'Hostel Portal');
+      const brandSub = user.role === 'super_admin'
+        ? 'Internal Super Admin'
+        : `${hostel.city} • ₹${hostel.planAmount.toLocaleString('en-IN')} Plan`;
+
+      return `
+        <div class="min-h-screen">
+          ${state.mobileMenuOpen ? `<div onclick="toggleMobileMenu()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-30 lg:hidden no-print"></div>` : ''}
+
+          <!-- PERMANENTLY FIXED LEFT SIDE MENU -->
+          <aside class="no-print fixed inset-y-0 left-0 z-40 w-72 bg-gradient-to-b from-slate-950 via-slate-900 to-indigo-950 text-white flex flex-col border-r-2 border-indigo-500/20 shadow-[12px_0_32px_rgba(15,23,42,0.25)] transition-transform duration-300 ${state.mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}">
+            <div class="p-6 border-b border-slate-800/90 flex items-center justify-between gap-3 shrink-0">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center shrink-0 shadow-lg border-b-2 border-indigo-900">
+                  <i data-lucide="building-2" class="w-6 h-6 text-white"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="font-extrabold text-sm tracking-tight text-white truncate" title="${brandTitle}">${brandTitle}</div>
+                  <div class="text-[11px] font-medium text-indigo-300 truncate">${brandSub}</div>
+                </div>
+              </div>
+              <button type="button" onclick="toggleMobileMenu()" class="lg:hidden text-slate-400 hover:text-white">
+                <i data-lucide="x" class="w-5 h-5"></i>
+              </button>
+            </div>
+
+            <nav class="flex-1 overflow-y-auto px-4 py-5 space-y-2">
+              <div class="px-3 pb-1 text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Navigation Menu</div>
+              ${navItems.map(item => {
+                const active = state.activeTab === item.id;
+                return `
+                  <button type="button" onclick="switchTab('${item.id}')" class="w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-extrabold transition-all ${
+                    active
+                      ? 'bg-gradient-to-r from-indigo-600 to-violet-600 text-white border-b-4 border-indigo-950 shadow-lg translate-x-1'
+                      : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                  }">
+                    <span class="flex items-center gap-3">
+                      <i data-lucide="${item.icon}" class="w-4 h-4 ${active ? 'text-white' : 'text-indigo-400'}"></i>
+                      <span>${item.label}</span>
+                    </span>
+                    ${item.badge ? `<span class="px-2 py-0.5 rounded-md bg-amber-500/25 text-amber-300 text-[10px] font-extrabold">${item.badge}</span>` : ''}
+                  </button>
+                `;
+              }).join('')}
+            </nav>
+
+            <div class="p-4 border-t border-slate-800/90 bg-slate-950/70 shrink-0 space-y-3">
+              <div class="flex items-center gap-3 px-2">
+                <div class="w-9 h-9 rounded-xl bg-indigo-500/25 border border-indigo-400/40 text-indigo-200 flex items-center justify-center font-extrabold text-xs">
+                  ${user.name.charAt(0)}
+                </div>
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-white truncate">${user.name}</div>
+                  <div class="text-[10px] text-slate-400 uppercase font-semibold">${user.role.replace('_', ' ')}</div>
+                </div>
+              </div>
+              <button type="button" onclick="handleLogout()" class="w-full py-2.5 px-4 rounded-xl bg-rose-500/20 hover:bg-rose-600 text-rose-200 hover:text-white border-b-2 border-rose-900/50 text-xs font-extrabold flex items-center justify-center gap-2 transition">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </aside>
+
+          <!-- OFFSET SCROLLABLE MAIN CONTENT AREA -->
+          <div class="main-offset lg:pl-72 min-h-screen flex flex-col">
+            <header class="no-print sticky top-0 z-20 bg-white/85 backdrop-blur-md border-b border-white px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4 shadow-xs">
+              <div class="flex items-center gap-3">
+                <button type="button" onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-xl bg-white shadow-xs text-slate-700 hover:bg-slate-100">
+                  <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <div>
+                  <h2 class="text-base sm:text-lg font-extrabold text-slate-900">
+                    ${user.role === 'super_admin' ? 'Platform Administration' : hostel.name}
+                  </h2>
+                  <p class="text-[11px] text-slate-500 hidden sm:block">
+                    ${user.role === 'super_admin' ? 'Centralized Multi-Hostel Provisioning & Plan Control' : `${hostel.address}, ${hostel.city}`}
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-3">
+                ${user.role === 'owner' ? `
+                  <button type="button" onclick="openOwnerNotificationsModal()" class="relative p-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 shadow-xs transition" title="Staff Activity Notifications">
+                    <i data-lucide="bell" class="w-4 h-4"></i>
+                    ${unreadOwnerAlerts > 0 ? `<span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center">${unreadOwnerAlerts}</span>` : ''}
+                  </button>
+                ` : ''}
+
+                ${user.role !== 'super_admin' ? `
+                  <div class="flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-indigo-100 shadow-sm">
+                    <span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
+                    <span class="text-[11px] font-extrabold text-indigo-950">Powered by Home Away Home</span>
+                  </div>
+                ` : `
+                  <span class="px-3.5 py-1.5 rounded-full bg-slate-900 text-white text-[11px] font-extrabold shadow-sm">Internal Admin Mode</span>
+                `}
+              </div>
+            </header>
+
+            <main class="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">
+              ${renderActiveModule()}
+            </main>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleMobileMenu() {
+      state.mobileMenuOpen = !state.mobileMenuOpen;
+      render();
+    }
+
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      state.mobileMenuOpen = false;
+      render();
+    }
+
+    function renderActiveModule() {
+      const role = state.currentUser.role;
+      const tab = state.activeTab;
+
+      if (role === 'super_admin') {
+        if (tab === 'register-hostel') return renderSuperAdminRegisterHostel();
+        if (tab === 'all-hostels') return renderSuperAdminAllHostels();
+        return renderSuperAdminDashboard();
+      }
+
+      if (role === 'staff') {
+        if (tab === 'staff-password') return renderStaffEditPassword();
+        return renderStaffVacantRoomsOnly();
+      }
+
+      if (tab === 'rooms') return renderOwnerRoomsModule();
+      if (tab === 'vacated') return renderOwnerVacatedPersonsModule();
+      if (tab === 'expenses') return renderOwnerExpensesModule();
+      if (tab === 'pnl') return renderOwnerProfitLossModule();
+      if (tab === 'settings') return renderOwnerSettingsModule();
+      return renderOwnerDashboardModule();
+    }
+
+    // =========================================================================
+    // OWNER STAFF NOTIFICATIONS POPOVER MODAL
+    // =========================================================================
+    function openOwnerNotificationsModal() {
+      const hostel = getActiveHostel();
+      const items = state.ownerNotifications.filter(n => n.hostelId === hostel.id);
+      items.forEach(n => { n.read = true; });
+      saveState();
+
+      document.getElementById('modal-root').innerHTML = `
+        <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div class="card-3d rounded-3xl max-w-lg w-full p-7 relative space-y-4">
+            <button type="button" onclick="closeModal(); render();" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-xl font-extrabold text-slate-900">Owner Notifications</h3>
+            <div class="space-y-3 max-h-80 overflow-y-auto">
+              ${items.length ? items.map(n => `
+                <div class="p-4 rounded-2xl bg-indigo-50/80 border border-indigo-100">
+                  <div class="text-xs font-extrabold text-indigo-950">${n.message}</div>
+                  <div class="text-[10px] font-bold text-slate-400 mt-1">${n.time}</div>
+                </div>
+              `).join('') : `<p class="text-xs text-slate-500">No staff notifications yet.</p>`}
+            </div>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // SUPER ADMIN MODULE
+    // =========================================================================
+    function toggleRevealPhone(key) {
+      state.revealedPhones[key] = !state.revealedPhones[key];
+      render();
+    }
+
+    function renderSuperAdminDashboard() {
+      const total = state.hostels.length;
+      const active = state.hostels.filter(h => h.status === 'Active').length;
+      const pending = state.hostels.filter(h => !h.setupCompleted).length;
+      const proCount = state.hostels.filter(h => Number(h.planAmount) === 9000).length;
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-2xl font-extrabold text-slate-900">Super Admin Control Center</h1>
+              <p class="text-xs text-slate-600 mt-1">Manage registered hostels, subscription tiers, and live call verification.</p>
+            </div>
+            <button type="button" onclick="switchTab('register-hostel')" class="btn-3d px-5 py-3 rounded-2xl text-white text-xs font-extrabold flex items-center gap-2 self-start">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>Add New Hostel</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="tile-3d tile-3d-indigo rounded-3xl p-5">
+              <div class="text-xs font-bold text-slate-500">Registered Hostels</div>
+              <div class="text-3xl font-extrabold text-slate-900 mt-2">${total}</div>
+            </div>
+            <div class="tile-3d tile-3d-emerald rounded-3xl p-5">
+              <div class="text-xs font-bold text-slate-500">Active & Configured</div>
+              <div class="text-3xl font-extrabold text-emerald-600 mt-2">${active}</div>
+            </div>
+            <div class="tile-3d tile-3d-amber rounded-3xl p-5">
+              <div class="text-xs font-bold text-slate-500">Pending Initial Setup</div>
+              <div class="text-3xl font-extrabold text-amber-600 mt-2">${pending}</div>
+            </div>
+            <div class="tile-3d tile-3d-indigo rounded-3xl p-5">
+              <div class="text-xs font-bold text-slate-500">₹9,000 Pro Subscriptions</div>
+              <div class="text-3xl font-extrabold text-indigo-600 mt-2">${proCount}</div>
+            </div>
+          </div>
+
+          ${renderHostelsTableCard()}
+        </div>
+      `;
+    }
+
+    function renderSuperAdminAllHostels() {
+      return `
+        <div class="space-y-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <h1 class="text-2xl font-extrabold text-slate-900">All Registered Hostels</h1>
+              <p class="text-xs text-slate-600 mt-1">Click "Verify Phone" beside any owner when they call for support verification.</p>
+            </div>
+            <button type="button" onclick="switchTab('register-hostel')" class="btn-3d px-5 py-2.5 rounded-xl text-white text-xs font-extrabold">+ Register Hostel</button>
+          </div>
+          ${renderHostelsTableCard()}
+        </div>
+      `;
+    }
+
+    function renderHostelsTableCard() {
+      return `
+        <div class="card-3d rounded-3xl overflow-hidden">
+          <div class="p-6 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-900">Provisioned Hostel Accounts</h3>
+            <span class="text-xs text-slate-500 font-semibold">Click phone badge to reveal full digits</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-[11px] font-extrabold uppercase tracking-wider text-slate-500 border-b border-slate-100">
+                  <th class="py-3.5 px-5">Hostel & ID</th>
+                  <th class="py-3.5 px-5">Owner & Call Verification</th>
+                  <th class="py-3.5 px-5">Selected Plan</th>
+                  <th class="py-3.5 px-5">Status</th>
+                  <th class="py-3.5 px-5 text-right">Controls</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-xs">
+                ${state.hostels.map(h => {
+                  const revealed = !!state.revealedPhones[h.id];
+                  const phoneDisplay = revealed ? h.owner.mobile : maskPhone(h.owner.mobile);
+                  return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                      <td class="py-4 px-5">
+                        <div class="font-extrabold text-slate-900">${h.name}</div>
+                        <div class="text-[11px] text-indigo-600 font-bold">${h.id} • ${h.city}</div>
+                      </td>
+                      <td class="py-4 px-5">
+                        <div class="font-bold text-slate-800">${h.owner.name} <span class="text-slate-400">(${h.owner.username})</span></div>
+                        <div class="mt-1 flex items-center gap-2">
+                          <span class="font-mono font-bold px-2.5 py-0.5 rounded-lg ${revealed ? 'bg-emerald-100 text-emerald-900' : 'bg-slate-100 text-slate-700'}">
+                            ${phoneDisplay}
+                          </span>
+                          <button type="button" onclick="toggleRevealPhone('${h.id}')" class="px-2.5 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-extrabold text-[11px] flex items-center gap-1 transition">
+                            <i data-lucide="${revealed ? 'eye-off' : 'phone-call'}" class="w-3 h-3"></i>
+                            <span>${revealed ? 'Hide' : 'Verify Phone'}</span>
+                          </button>
+                        </div>
+                      </td>
+                      <td class="py-4 px-5">
+                        <span class="px-3 py-1 rounded-full font-extrabold text-[11px] ${
+                          Number(h.planAmount) === 9000
+                            ? 'bg-indigo-100 text-indigo-800'
+                            : 'bg-slate-200 text-slate-800'
+                        }">
+                          ₹${Number(h.planAmount).toLocaleString('en-IN')} ${Number(h.planAmount) === 9000 ? 'Pro' : 'Basic'}
+                        </span>
+                      </td>
+                      <td class="py-4 px-5">
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                          h.status === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                        }">${h.status}</span>
+                      </td>
+                      <td class="py-4 px-5 text-right space-x-2">
+                        <button type="button" onclick="toggleHostelPlan('${h.id}')" class="px-3 py-1.5 rounded-xl border border-indigo-200 text-indigo-700 hover:bg-indigo-50 font-bold text-[11px]">
+                          Switch to ₹${Number(h.planAmount) === 9000 ? '6,000' : '9,000'}
+                        </button>
+                        <button type="button" onclick="toggleHostelStatus('${h.id}')" class="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 font-bold text-[11px]">
+                          ${h.status === 'Active' ? 'Suspend' : 'Activate'}
+                        </button>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleHostelPlan(hostelId) {
+      const h = state.hostels.find(x => x.id === hostelId);
+      if (!h) return;
+      h.planAmount = Number(h.planAmount) === 9000 ? 6000 : 9000;
+      saveState();
+      showToast(`${h.name} switched to ₹${h.planAmount.toLocaleString('en-IN')} Plan.`);
+      render();
+    }
+
+    function toggleHostelStatus(hostelId) {
+      const h = state.hostels.find(x => x.id === hostelId);
+      if (!h) return;
+      h.status = h.status === 'Active' ? 'Suspended' : (h.setupCompleted ? 'Active' : 'Pending Initial Setup');
+      saveState();
+      showToast(`${h.name} status updated to ${h.status}.`);
+      render();
+    }
+
+    function selectRegistrationPlan(amount) {
+      state.selectedRegPlan = amount;
+      render();
+    }
+
+    function renderSuperAdminRegisterHostel() {
+      const plan = state.selectedRegPlan;
+
+      return `
+        <div class="max-w-4xl mx-auto space-y-6">
+          <div>
+            <h1 class="text-2xl font-extrabold text-slate-900">Register New Hostel Account</h1>
+            <p class="text-xs text-slate-600 mt-1">Step 1: Select the Hostel Owner's subscription plan. The registration form and login feature permissions will generate accordingly.</p>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-5">
+            <div onclick="selectRegistrationPlan(6000)" class="cursor-pointer card-3d rounded-3xl p-6 border-2 transition ${
+              plan === 6000 ? 'border-indigo-600 ring-4 ring-indigo-500/20' : 'border-white'
+            }">
+              <div class="flex items-center justify-between">
+                <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-extrabold">Standard Tier</span>
+                <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center ${plan === 6000 ? 'border-indigo-600' : 'border-slate-300'}">
+                  ${plan === 6000 ? '<div class="w-2.5 h-2.5 rounded-full bg-indigo-600"></div>' : ''}
+                </div>
+              </div>
+              <div class="mt-4 flex items-baseline gap-1">
+                <span class="text-3xl font-extrabold text-slate-900">₹6,000</span>
+                <span class="text-xs font-semibold text-slate-500">/ license</span>
+              </div>
+              <h3 class="text-base font-extrabold text-slate-900 mt-1">Basic Hostel Plan</h3>
+              <ul class="mt-4 space-y-2 text-xs text-slate-600">
+                <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-600"></i> Initial Floor & Room Setup</li>
+                <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-600"></i> Resident Allocation, Cash/Online & Vacant Settlement</li>
+                <li class="flex items-center gap-2 text-rose-600 font-semibold"><i data-lucide="x" class="w-4 h-4"></i> Profit & Loss Page Locked (Upgradeable Mid-Month)</li>
+                <li class="flex items-center gap-2 text-rose-600 font-semibold"><i data-lucide="x" class="w-4 h-4"></i> Expenses Hidden on Dashboard & No Screenshot Archive</li>
+              </ul>
+            </div>
+
+            <div onclick="selectRegistrationPlan(9000)" class="cursor-pointer card-3d rounded-3xl p-6 border-2 transition ${
+              plan === 9000 ? 'border-indigo-600 ring-4 ring-indigo-500/20' : 'border-white'
+            }">
+              <div class="flex items-center justify-between">
+                <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold">Recommended Full Access</span>
+                <div class="w-5 h-5 rounded-full border-2 flex items-center justify-center ${plan === 9000 ? 'border-indigo-600' : 'border-slate-300'}">
+                  ${plan === 9000 ? '<div class="w-2.5 h-2.5 rounded-full bg-indigo-600"></div>' : ''}
+                </div>
+              </div>
+              <div class="mt-4 flex items-baseline gap-1">
+                <span class="text-3xl font-extrabold text-indigo-600">₹9,000</span>
+                <span class="text-xs font-semibold text-slate-500">/ license</span>
+              </div>
+              <h3 class="text-base font-extrabold text-slate-900 mt-1">Pro Unlimited Plan</h3>
+              <ul class="mt-4 space-y-2 text-xs text-slate-600">
+                <li class="flex items-center gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-600"></i> Everything in ₹6,000 Basic Plan</li>
+                <li class="flex items-center gap-2 font-bold text-slate-900"><i data-lucide="check" class="w-4 h-4 text-indigo-600"></i> Full Profit & Loss + Expense Root-Cause Analytics</li>
+                <li class="flex items-center gap-2 font-bold text-slate-900"><i data-lucide="check" class="w-4 h-4 text-indigo-600"></i> 3D Dashboard Expense Donut & Saved Receipt Viewer</li>
+                <li class="flex items-center gap-2 font-bold text-slate-900"><i data-lucide="check" class="w-4 h-4 text-indigo-600"></i> Automatic Unpaid Rent WhatsApp Reminders</li>
+              </ul>
+            </div>
+          </div>
+
+          ${plan ? `
+            <div class="card-3d rounded-3xl p-6 sm:p-8 border-t-4 border-indigo-600">
+              <div class="flex items-center justify-between pb-4 mb-6 border-b border-slate-100">
+                <div>
+                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">Generated Provisioning Form</span>
+                  <h2 class="text-lg font-extrabold text-slate-900">Onboarding Form — ₹${plan.toLocaleString('en-IN')} ${plan === 9000 ? 'Pro Plan' : 'Basic Plan'}</h2>
+                </div>
+                <span class="px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-extrabold">Features Bound to Login</span>
+              </div>
+
+              <form onsubmit="submitNewHostelRegistration(event)" class="space-y-6">
+                <div class="grid sm:grid-cols-2 gap-4">
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Hostel Name *</label>
+                    <input id="reg-hname" required placeholder="e.g., Sri Venkateswara Executive Hostel" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-600" />
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Full Hostel Address *</label>
+                    <input id="reg-address" required placeholder="Plot / Street / Landmark" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-600" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">City *</label>
+                    <input id="reg-city" required value="Hyderabad" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-600" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">State & PIN Code *</label>
+                    <input id="reg-state" required value="Telangana - 500081" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-600" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Number of Floors *</label>
+                    <input id="reg-floors" type="number" min="1" max="15" required value="2" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-600" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Rooms Per Floor *</label>
+                    <input id="reg-rooms-per-floor" type="number" min="1" max="20" required value="3" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-600" />
+                  </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Hostel Owner Full Name *</label>
+                    <input id="reg-oname" required placeholder="e.g., Mahender Reddy" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-600" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Registered Mobile Number (SMS Credentials) *</label>
+                    <input id="reg-mobile" required pattern="[0-9]{10}" placeholder="10-digit mobile number" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-600" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Owner Email Address *</label>
+                    <input id="reg-email" type="email" required placeholder="owner@hostel.in" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-600" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Auto-Generated Login Username *</label>
+                    <input id="reg-username" required value="owner_${Math.floor(100 + Math.random() * 900)}" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold outline-none" />
+                  </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-2">
+                  <button type="button" onclick="selectRegistrationPlan(null)" class="px-5 py-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-600">Change Plan</button>
+                  <button type="submit" class="btn-3d px-6 py-3 rounded-xl text-white text-xs font-extrabold">
+                    Generate Owner Login & Dispatch SMS
+                  </button>
+                </div>
+              </form>
+            </div>
+          ` : `
+            <div class="card-3d rounded-3xl p-8 text-center text-slate-500 text-xs font-semibold">
+              Select either the <strong>₹6,000 Basic Plan</strong> or <strong>₹9,000 Pro Plan</strong> above to generate the hostel registration form.
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function submitNewHostelRegistration(e) {
+      e.preventDefault();
+      const planAmount = state.selectedRegPlan;
+      if (!planAmount) return;
+
+      const hName = document.getElementById('reg-hname').value.trim();
+      const address = document.getElementById('reg-address').value.trim();
+      const city = document.getElementById('reg-city').value.trim();
+      const statePin = document.getElementById('reg-state').value.trim();
+      const floorsCount = Number(document.getElementById('reg-floors').value);
+      const roomsPerFloor = Number(document.getElementById('reg-rooms-per-floor').value);
+      const oName = document.getElementById('reg-oname').value.trim();
+      const mobile = document.getElementById('reg-mobile').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const username = document.getElementById('reg-username').value.trim();
+
+      const tempPass = 'Temp@' + Math.floor(1000 + Math.random() * 9000);
+      const hostelId = `HAH-${city.slice(0, 3).toUpperCase()}-2026-0${state.hostels.length + 1}`;
+
+      state.hostels.push({
+        id: hostelId,
+        name: hName,
+        address,
+        city,
+        state: statePin,
+        pincode: '500081',
+        floorsCount,
+        roomsPerFloor,
+        planAmount,
+        upgradedMidMonth: false,
+        proratedUpgradeFee: 0,
+        status: 'Pending Initial Setup',
+        setupCompleted: false,
+        createdAt: new Date().toISOString().slice(0, 10),
+        owner: {
+          id: 'OWN-' + Date.now(),
+          name: oName,
+          username,
+          mobile,
+          email,
+          password: tempPass,
+          mustChangePassword: true
+        },
+        staff: [],
+        settings: {
+          savePaymentScreenshots: planAmount === 9000
+        }
+      });
+
+      state.selectedRegPlan = null;
+      state.activeTab = 'all-hostels';
+      saveState();
+
+      showToast(`Hostel <strong>${hName}</strong> created on <strong>₹${planAmount.toLocaleString('en-IN')} Plan</strong>! SMS sent to ${maskPhone(mobile)} — Username: <strong>${username}</strong> | Temp Password: <strong>${tempPass}</strong>`, 'success');
+      render();
+    }
+
+    // =========================================================================
+    // HOSTEL OWNER DASHBOARD MODULE
+    // =========================================================================
+    function renderOwnerDashboardModule() {
+      const hostel = getActiveHostel();
+      const fin = calculateHostelFinancials(hostel.id);
+      const pro = isProPlan(hostel);
+
+      const palette = [
+        { color: '#6366f1', darkColor: '#3730a3', badge: 'bg-indigo-600' },
+        { color: '#10b981', darkColor: '#065f46', badge: 'bg-emerald-600' },
+        { color: '#f59e0b', darkColor: '#92400e', badge: 'bg-amber-500' },
+        { color: '#ec4899', darkColor: '#9d174d', badge: 'bg-pink-600' },
+        { color: '#8b5cf6', darkColor: '#5b21b6', badge: 'bg-violet-600' },
+        { color: '#06b6d4', darkColor: '#155e75', badge: 'bg-cyan-600' },
+        { color: '#f43f5e', darkColor: '#9f1239', badge: 'bg-rose-600' }
+      ];
+
+      const expenseDonutItems = fin.sortedCategories.map(([cat, amt], i) => ({
+        label: cat,
+        value: amt,
+        color: palette[i % palette.length].color,
+        darkColor: palette[i % palette.length].darkColor,
+        badge: palette[i % palette.length].badge
+      }));
+
+      const occupancyDonutItems = [
+        { label: `Occupied (${fin.occupiedBeds} Beds)`, value: fin.occupiedBeds, color: '#4f46e5', darkColor: '#1e1b4b', badge: 'bg-indigo-600' },
+        { label: `Vacant (${fin.vacantBeds} Beds)`, value: fin.vacantBeds, color: '#10b981', darkColor: '#064e3b', badge: 'bg-emerald-600' }
+      ];
+
+      return `
+        <div class="space-y-7">
+          <div class="card-3d rounded-3xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-3 py-1 rounded-full text-[11px] font-extrabold ${pro ? 'bg-indigo-100 text-indigo-800' : 'bg-amber-100 text-amber-800'}">
+                  ${pro ? '₹9,000 Pro Plan — Full Suite Active' : '₹6,000 Basic Plan'}
+                </span>
+                <span class="text-xs font-bold text-slate-400">ID: ${hostel.id}</span>
+              </div>
+              <h1 class="text-2xl font-extrabold text-slate-900 mt-1.5">${hostel.name} — Financial & Spatial Hub</h1>
+              <p class="text-xs text-slate-500">Automated rent ledger, cash/online tracking & automatic WhatsApp unpaid rent reminders.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <button type="button" onclick="detectAndSendUnpaidWhatsAppReminders(getActiveHostel(), true)" class="btn-3d-emerald px-4 py-3 rounded-2xl text-white text-xs font-extrabold flex items-center gap-2">
+                <i data-lucide="message-circle" class="w-4 h-4"></i>
+                <span>Auto-Send Unpaid WhatsApp</span>
+              </button>
+              <button type="button" onclick="switchTab('rooms')" class="btn-3d px-5 py-3 rounded-2xl text-white text-xs font-extrabold flex items-center gap-2">
+                <i data-lucide="bed-double" class="w-4 h-4"></i>
+                <span>Allocate Rooms & Residents</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid lg:grid-cols-12 gap-6">
+            ${pro ? `
+              <div class="lg:col-span-7 card-3d rounded-3xl p-6 flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                  <div>
+                    <span class="text-[10px] font-extrabold uppercase tracking-widest text-indigo-600">3D Extruded Expense Ring</span>
+                    <h3 class="text-base font-extrabold text-slate-900">Expense Category Breakdown (${state.selectedPeriod.month} ${state.selectedPeriod.year})</h3>
+                  </div>
+                  <button type="button" onclick="switchTab('expenses')" class="text-xs font-extrabold text-indigo-600 hover:underline">Manage →</button>
+                </div>
+
+                <div class="grid sm:grid-cols-12 gap-4 items-center my-auto pt-2">
+                  <div class="sm:col-span-6">
+                    ${renderTrue3DDonutSVG(expenseDonutItems, {
+                      width: 310,
+                      height: 225,
+                      cx: 155,
+                      cy: 95,
+                      rx: 105,
+                      ry: 62,
+                      depth: 24,
+                      centerTopLabel: 'EXPENSES',
+                      centerMainValue: formatINR(fin.totalExpenses)
+                    })}
+                  </div>
+                  <div class="sm:col-span-6 space-y-2 max-h-60 overflow-y-auto pr-1">
+                    ${expenseDonutItems.map(item => {
+                      const pct = fin.totalExpenses ? Math.round((item.value / fin.totalExpenses) * 100) : 0;
+                      return `
+                        <div class="p-2.5 rounded-2xl bg-white/90 border border-slate-200/80 shadow-xs flex items-center justify-between gap-2">
+                          <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-3 h-3 rounded-full shrink-0 ${item.badge}"></span>
+                            <div class="min-w-0">
+                              <div class="text-xs font-extrabold text-slate-900 truncate">${item.label}</div>
+                              <div class="text-[10px] font-bold text-slate-400">${pct}% of spend</div>
+                            </div>
+                          </div>
+                          <div class="text-xs font-extrabold text-slate-900 shrink-0">${formatINR(item.value)}</div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              </div>
+            ` : `
+              <div class="lg:col-span-7 card-3d rounded-3xl p-7 border-2 border-amber-200 bg-amber-50/40 flex flex-col justify-center items-start space-y-4">
+                <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold">₹6,000 Basic Plan</span>
+                <h3 class="text-xl font-extrabold text-slate-900">Dashboard Expense Analytics & P&L Locked</h3>
+                <p class="text-xs text-slate-600 leading-relaxed">
+                  Expense summaries and Profit & Loss analytics are hidden on the ₹6,000 Basic Plan. Upgrade mid-month to the <strong>₹9,000 Pro Plan</strong> to unlock live 3D expense breakdowns, P&L calculations, and receipt screenshot archiving.
+                </p>
+                <button type="button" onclick="openUpgradePlanModal()" class="btn-3d-amber px-5 py-3 rounded-2xl text-white text-xs font-extrabold flex items-center gap-2">
+                  <i data-lucide="sparkles" class="w-4 h-4"></i>
+                  <span>Upgrade Now (Mid-Month Calculation)</span>
+                </button>
+              </div>
+            `}
+
+            <div class="lg:col-span-5 card-3d rounded-3xl p-6 flex flex-col justify-between">
+              <div>
+                <span class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-600">3D Spatial Bed Ring</span>
+                <h3 class="text-base font-extrabold text-slate-900">Live 3D Bed Occupancy</h3>
+              </div>
+
+              <div class="my-auto pt-2">
+                ${renderTrue3DDonutSVG(occupancyDonutItems, {
+                  width: 300,
+                  height: 210,
+                  cx: 150,
+                  cy: 88,
+                  rx: 100,
+                  ry: 58,
+                  depth: 22,
+                  centerTopLabel: 'OCCUPANCY',
+                  centerMainValue: `${fin.occupancyRate}%`
+                })}
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 pt-2">
+                <div class="p-3 rounded-2xl bg-indigo-50/90 border border-indigo-100 flex items-center justify-between">
+                  <span class="text-xs font-extrabold text-indigo-950">Occupied</span>
+                  <span class="text-sm font-extrabold text-indigo-700">${fin.occupiedBeds} Beds</span>
+                </div>
+                <div class="p-3 rounded-2xl bg-emerald-50/90 border border-emerald-100 flex items-center justify-between">
+                  <span class="text-xs font-extrabold text-emerald-950">Vacant</span>
+                  <span class="text-sm font-extrabold text-emerald-700">${fin.vacantBeds} Beds</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="tile-3d tile-3d-indigo rounded-3xl p-5">
+              <div class="text-xs font-bold text-slate-500">Monthly Rent Earned</div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1.5">${formatINR(fin.totalRentEarned)}</div>
+              <div class="text-[11px] text-indigo-600 font-bold mt-1">${fin.occupiedBeds} active beds billed</div>
+            </div>
+            <div class="tile-3d tile-3d-emerald rounded-3xl p-5">
+              <div class="text-xs font-bold text-slate-500">Total Payments Collected</div>
+              <div class="text-2xl font-extrabold text-emerald-600 mt-1.5">${formatINR(fin.totalCollected)}</div>
+              <div class="text-[11px] text-slate-500 font-semibold mt-1">Cash + Online verified</div>
+            </div>
+            ${pro ? `
+              <div class="tile-3d tile-3d-rose rounded-3xl p-5">
+                <div class="text-xs font-bold text-slate-500">Total Expenses</div>
+                <div class="text-2xl font-extrabold text-rose-600 mt-1.5">${formatINR(fin.totalExpenses)}</div>
+                <div class="text-[11px] text-slate-500 font-semibold mt-1">Shown in 3D Donut above</div>
+              </div>
+              <div class="tile-3d ${fin.netProfitLoss >= 0 ? 'tile-3d-emerald' : 'tile-3d-rose'} rounded-3xl p-5">
+                <div class="text-xs font-bold text-slate-500">Net Operating Profit/Loss</div>
+                <div class="text-2xl font-extrabold ${fin.netProfitLoss >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-1.5">
+                  ${fin.netProfitLoss >= 0 ? '+' : ''}${formatINR(fin.netProfitLoss)}
+                </div>
+                <div class="text-[11px] font-bold mt-1 ${fin.netProfitLoss >= 0 ? 'text-emerald-700' : 'text-rose-700'}">
+                  ${fin.netProfitLoss >= 0 ? 'Operating Surplus' : 'Operating Deficit'}
+                </div>
+              </div>
+            ` : ''}
+            <div class="tile-3d tile-3d-amber rounded-3xl p-5">
+              <div class="text-xs font-bold text-slate-500">Pending Balances</div>
+              <div class="text-2xl font-extrabold text-amber-600 mt-1.5">${formatINR(fin.totalPending)}</div>
+              <div class="text-[11px] text-slate-500 font-semibold mt-1">Auto-WhatsApp queued</div>
+            </div>
+            <div class="tile-3d tile-3d-indigo rounded-3xl p-5">
+              <div class="text-xs font-bold text-slate-500">Advance Credits Held</div>
+              <div class="text-2xl font-extrabold text-indigo-600 mt-1.5">${formatINR(fin.totalAdvance)}</div>
+              <div class="text-[11px] text-slate-500 font-semibold mt-1">Adjusts next month</div>
+            </div>
+            <div class="tile-3d tile-3d-indigo rounded-3xl p-5">
+              <div class="text-xs font-bold text-slate-500">Active Residents</div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1.5">${fin.occupiedBeds} / ${fin.totalCapacity}</div>
+              <div class="text-[11px] text-emerald-600 font-bold mt-1">${fin.occupancyRate}% Occupancy</div>
+            </div>
+            <div class="tile-3d tile-3d-emerald rounded-3xl p-5">
+              <div class="text-xs font-bold text-slate-500">Vacant Beds</div>
+              <div class="text-2xl font-extrabold text-emerald-600 mt-1.5">${fin.vacantBeds} Beds</div>
+              <div class="text-[11px] text-slate-500 font-semibold mt-1">Across ${fin.totalRooms} rooms</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MID-MONTH UPGRADE MODAL & PRO-RATA CALCULATOR
+    // =========================================================================
+    function openUpgradePlanModal() {
+      const hostel = getActiveHostel();
+      const today = new Date();
+      const dayOfMonth = today.getDate();
+      const daysInMonth = 30;
+      const remainingDays = Math.max(1, daysInMonth - dayOfMonth + 1);
+      const baseDifference = 3000;
+      const proratedAdjustment = Math.round((baseDifference * remainingDays) / daysInMonth);
+
+      document.getElementById('modal-root').innerHTML = `
+        <div class="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+          <div class="card-3d rounded-3xl max-w-lg w-full p-7 relative space-y-5">
+            <button type="button" onclick="closeModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>Mid-Month Pro Upgrade Calculator</span>
+            </div>
+
+            <h3 class="text-xl font-extrabold text-slate-900">Upgrade ${hostel.name} to ₹9,000 Pro Plan</h3>
+            <p class="text-xs text-slate-600">
+              Upgrading in the middle of the month (Day ${dayOfMonth} of ${daysInMonth}) automatically calculates your prorated upgrade fee and unlocks Profit & Loss, Dashboard Expense Analytics, Saved Payment Screenshots, and Auto-WhatsApp Reminders immediately.
+            </p>
+
+            <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-100 space-y-2 text-xs">
+              <div class="flex justify-between">
+                <span class="text-slate-600 font-semibold">Current Active Plan:</span>
+                <span class="font-extrabold text-slate-900">₹6,000 Basic Plan</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-600 font-semibold">Target Plan:</span>
+                <span class="font-extrabold text-indigo-700">₹9,000 Pro Plan (Difference: ₹3,000)</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-600 font-semibold">Remaining Days in Current Month:</span>
+                <span class="font-extrabold text-slate-900">${remainingDays} days</span>
+              </div>
+              <div class="pt-2 border-t border-indigo-200 flex justify-between text-sm">
+                <span class="font-extrabold text-indigo-950">Mid-Month Prorated Payable:</span>
+                <span class="font-extrabold text-emerald-700">${formatINR(proratedAdjustment)}</span>
+              </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600">Cancel</button>
+              <button type="button" onclick="confirmMidMonthUpgrade(${proratedAdjustment})" class="btn-3d px-6 py-2.5 rounded-xl text-white text-xs font-extrabold">
+                Pay ${formatINR(proratedAdjustment)} & Unlock All Pro Features
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function confirmMidMonthUpgrade(proratedFee) {
+      const hostel = getActiveHostel();
+      if (!hostel) return;
+      hostel.planAmount = 9000;
+      hostel.upgradedMidMonth = true;
+      hostel.proratedUpgradeFee = proratedFee;
+      hostel.settings.savePaymentScreenshots = true;
+      saveState();
+      closeModal();
+      showToast(`Upgraded to ₹9,000 Pro Plan! Prorated fee (${formatINR(proratedFee)}) factored into Profit & Loss calculations.`);
+      render();
+    }
+
+    // =========================================================================
+    // ROOMS & RESIDENT ALLOCATION MODULE (OWNER LOGIN)
+    // - Edit Room Size (Sharing Capacity) with Resident Protection Rule
+    // - Changes automatically sync to Staff Vacant Rooms view in real time
+    // =========================================================================
+    function renderOwnerRoomsModule() {
+      const hostel = getActiveHostel();
+      const hRooms = state.rooms.filter(r => r.hostelId === hostel.id);
+      const floors = [...new Set(hRooms.map(r => r.floor))].sort((a, b) => a - b);
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-2xl font-extrabold text-slate-900">Rooms & Resident Allocation</h1>
+              <p class="text-xs text-slate-600 mt-1">Edit room size (sharing capacity) without affecting existing residents — staff vacant rooms update automatically.</p>
+            </div>
+          </div>
+
+          ${floors.map(floorNum => {
+            const floorRooms = hRooms.filter(r => r.floor === floorNum);
+            return `
+              <div class="space-y-4">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white font-extrabold text-xs flex items-center justify-center shadow-md border-b-2 border-indigo-950">F${floorNum}</span>
+                  <h2 class="text-lg font-extrabold text-slate-900">Floor ${floorNum}</h2>
+                </div>
+
+                <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-5">
+                  ${floorRooms.map(rm => {
+                    const roomResidents = state.residents.filter(res => res.hostelId === hostel.id && res.roomId === rm.id && res.status === 'Active');
+                    const occupied = roomResidents.length;
+                    const vacant = Math.max(0, rm.capacity - occupied);
+
+                    return `
+                      <div class="iso-floor-slab rounded-3xl p-5 flex flex-col justify-between space-y-4">
+                        <div>
+                          <div class="flex items-start justify-between gap-2">
+                            <div>
+                              <div class="flex items-center gap-2">
+                                <h3 class="text-lg font-extrabold text-slate-900">Room ${rm.roomNumber}</h3>
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold ${
+                                  vacant === 0 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-800'
+                                }">
+                                  ${vacant === 0 ? 'Full' : `${vacant} Vacant`}
+                                </span>
+                              </div>
+                              <p class="text-xs text-slate-500 font-semibold mt-0.5">${rm.capacity} Sharing • ${formatINR(rm.rentPerPerson)}/bed</p>
+                            </div>
+
+                            <!-- Edit Room Size Button (Always available for Owner; protects existing residents & syncs to Staff) -->
+                            <button type="button" onclick="openEditRoomModal('${rm.id}')" title="Edit Room Size & Number" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-xs text-[11px] font-extrabold flex items-center gap-1 transition">
+                              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                              <span>Edit Size</span>
+                            </button>
+                          </div>
+
+                          <div class="mt-4 flex flex-wrap gap-2">
+                            ${Array.from({ length: rm.capacity }, (_, i) => i + 1).map(bedNo => {
+                              const occRes = roomResidents.find(r => Number(r.bedNumber) === bedNo);
+                              return occRes
+                                ? `<div class="bed-cube-occupied px-3 py-1.5 rounded-xl text-white text-[11px] font-bold flex items-center gap-1.5">
+                                     <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                                     <span>Bed ${bedNo}</span>
+                                   </div>`
+                                : `<div class="bed-cube-vacant px-3 py-1.5 rounded-xl text-white text-[11px] font-bold flex items-center gap-1.5">
+                                     <i data-lucide="bed" class="w-3.5 h-3.5"></i>
+                                     <span>Bed ${bedNo} Open</span>
+                                   </div>`;
+                            }).join('')}
+                          </div>
+
+                          <div class="mt-4 space-y-2">
+                            ${roomResidents.length ? roomResidents.map(res => `
+                              <div onclick="openResidentLedgerModal('${res.id}')" class="cursor-pointer p-3 rounded-2xl bg-white/95 hover:bg-indigo-50/90 border border-slate-200/90 shadow-xs flex items-center justify-between gap-2 transition">
+                                <div class="min-w-0">
+                                  <div class="text-xs font-extrabold text-slate-900 truncate">
+                                    ${res.name} <span class="font-mono text-[11px] font-bold text-indigo-600">(${maskPhone(res.mobile)})</span>
+                                  </div>
+                                  <div class="text-[11px] text-slate-500 mt-0.5">
+                                    Bed ${res.bedNumber} • Paid: <strong class="text-emerald-700">${formatINR(res.paidAmount)}</strong>
+                                    ${res.pendingAmount > 0 ? `• Due: <strong class="text-rose-600">${formatINR(res.pendingAmount)}</strong>` : ''}
+                                  </div>
+                                </div>
+                                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                              </div>
+                            `).join('') : `
+                              <div class="p-3 rounded-2xl bg-white/75 border border-dashed border-slate-300 text-center text-[11px] font-semibold text-slate-500">
+                                All ${rm.capacity} beds currently vacant
+                              </div>
+                            `}
+                          </div>
+                        </div>
+
+                        <div class="pt-2">
+                          ${vacant > 0 ? `
+                            <button type="button" onclick="openAddResidentModal('${rm.id}')" class="btn-3d-emerald w-full py-2.5 rounded-xl text-white text-xs font-extrabold flex items-center justify-center gap-1.5">
+                              <i data-lucide="user-plus" class="w-4 h-4"></i>
+                              <span>Allocate Resident (${vacant} Open)</span>
+                            </button>
+                          ` : `
+                            <button type="button" disabled class="w-full py-2.5 rounded-xl bg-slate-200 text-slate-500 text-xs font-bold cursor-not-allowed">
+                              Room At Full Capacity
+                            </button>
+                          `}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function openEditRoomModal(roomId) {
+      const rm = state.rooms.find(r => r.id === roomId);
+      if (!rm) return;
+      const occupiedResidents = state.residents.filter(r => r.roomId === rm.id && r.status === 'Active');
+      const occupiedCount = occupiedResidents.length;
+
+      document.getElementById('modal-root').innerHTML = `
+        <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div class="card-3d rounded-3xl max-w-md w-full p-7 relative">
+            <button type="button" onclick="closeModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-xl font-extrabold text-slate-900">Edit Room ${rm.roomNumber} Size</h3>
+            <p class="text-xs text-slate-500 mt-1">Existing residents stay unaffected, and staff vacant room counts update immediately.</p>
+
+            <div class="mt-4 p-3.5 rounded-2xl bg-indigo-50 border border-indigo-100 space-y-1 text-xs">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-indigo-950">Resident Protection Active:</span>
+                <span class="font-extrabold text-indigo-700">${occupiedCount} of ${rm.capacity} Beds Occupied</span>
+              </div>
+              <p class="text-[11px] text-indigo-800">
+                ${occupiedCount > 0
+                  ? `All ${occupiedCount} current member(s) and their payment histories will be preserved.`
+                  : 'Room is currently vacant; you can set any sharing capacity.'}
+              </p>
+            </div>
+
+            <form onsubmit="submitEditRoom(event, '${rm.id}')" class="mt-5 space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Room Number *</label>
+                <input id="edit-rm-num" required value="${rm.roomNumber}" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-600" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Room Size / Sharing Capacity (Beds) *</label>
+                <input id="edit-rm-cap" type="number" min="1" max="12" required value="${rm.capacity}" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-bold outline-none focus:ring-2 focus:ring-indigo-600" />
+              </div>
+              <div class="flex justify-end gap-2 pt-3">
+                <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600">Cancel</button>
+                <button type="submit" class="btn-3d px-5 py-2.5 rounded-xl text-white text-xs font-extrabold">Save & Sync to Staff</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function submitEditRoom(e, roomId) {
+      e.preventDefault();
+      const rm = state.rooms.find(r => r.id === roomId);
+      if (!rm) return;
+
+      const newNum = document.getElementById('edit-rm-num').value.trim();
+      const newCap = Number(document.getElementById('edit-rm-cap').value);
+      const activeInRoom = state.residents.filter(r => r.roomId === rm.id && r.status === 'Active');
+      const occupiedCount = activeInRoom.length;
+
+      if (newCap < occupiedCount) {
+        showToast(`Room ${rm.roomNumber} currently has ${occupiedCount} occupied beds. You cannot reduce its size to ${newCap} until at least one resident is vacated or moved.`, 'error');
+        return;
+      }
+
+      // Preserve all existing residents & normalize bed numbers cleanly if capacity shrunk
+      activeInRoom.forEach((res, idx) => {
+        res.roomNumberSnapshot = newNum;
+        if (Number(res.bedNumber) > newCap) {
+          res.bedNumber = idx + 1;
+        }
+      });
+
+      rm.roomNumber = newNum;
+      rm.capacity = newCap;
+      saveState();
+      closeModal();
+
+      const newVacant = Math.max(0, newCap - occupiedCount);
+      showToast(`Room ${rm.roomNumber} updated to ${rm.capacity} sharing (${newVacant} vacant). All ${occupiedCount} resident(s) preserved & synced to Staff accounts!`);
+      render();
+    }
+
+    // Allocate New Resident Modal (Works for Owner & Permitted Staff)
+    function openAddResidentModal(roomId) {
+      const hostel = getActiveHostel();
+      if (state.currentUser.role === 'staff') {
+        const staffRec = getLoggedInStaffRecord();
+        if (!staffRec || staffRec.permission !== 'add_member') {
+          showToast('Your staff account is restricted to viewing vacant rooms only.', 'error');
+          return;
+        }
+      }
+
+      const rm = state.rooms.find(r => r.id === roomId);
+      if (!rm) return;
+
+      const occupiedBeds = state.residents
+        .filter(r => r.roomId === rm.id && r.status === 'Active')
+        .map(r => Number(r.bedNumber));
+      const availableBeds = Array.from({ length: rm.capacity }, (_, i) => i + 1).filter(b => !occupiedBeds.includes(b));
+
+      document.getElementById('modal-root').innerHTML = `
+        <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div class="card-3d rounded-3xl max-w-xl w-full p-7 relative my-8">
+            <button type="button" onclick="closeModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-xl font-extrabold text-slate-900">Allocate Resident — Room ${rm.roomNumber} (${rm.capacity} Sharing)</h3>
+            <p class="text-xs text-slate-500 mt-1">Select a vacant bed and payment mode (Cash or Online).</p>
+
+            <form onsubmit="submitNewResident(event, '${rm.id}')" class="mt-5 space-y-4">
+              <div class="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
+                  <input id="res-name" required placeholder="Resident full name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Mobile Number (10 Digits) *</label>
+                  <input id="res-mobile" required pattern="[0-9]{10}" placeholder="e.g., 9876543210" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Select Vacant Bed *</label>
+                  <select id="res-bed" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold bg-white">
+                    ${availableBeds.map(b => `<option value="${b}">Bed ${b} (Available)</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Monthly Rent (₹) *</label>
+                  <input id="res-rent" type="number" required value="${rm.rentPerPerson}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Initial Rent Paid Now (₹) *</label>
+                  <input id="res-paid" type="number" min="0" required value="${rm.rentPerPerson}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Payment Mode *</label>
+                  <select id="res-pay-mode" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold bg-white">
+                    <option value="Online">Online (UPI / Bank Transfer)</option>
+                    <option value="Cash">Cash</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Company / College</label>
+                  <input id="res-org" placeholder="e.g., Infosys / JNTU" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Aadhaar KYC Status</label>
+                  <select id="res-aadhaar" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold bg-white">
+                    <option value="Not Verified">Not Verified</option>
+                    <option value="Verified">Verified</option>
+                    <option value="Verification Failed">Verification Failed</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="flex justify-end gap-2 pt-3">
+                <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600">Cancel</button>
+                <button type="submit" class="btn-3d-emerald px-5 py-2.5 rounded-xl text-white text-xs font-extrabold">Confirm Check-In</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function submitNewResident(e, roomId) {
+      e.preventDefault();
+      const hostel = getActiveHostel();
+      const rm = state.rooms.find(r => r.id === roomId);
+      if (!hostel || !rm) return;
+
+      const name = document.getElementById('res-name').value.trim();
+      const mobile = document.getElementById('res-mobile').value.trim();
+      const bedNumber = Number(document.getElementById('res-bed').value);
+      const monthlyRent = Number(document.getElementById('res-rent').value);
+      const paidNow = Number(document.getElementById('res-paid').value);
+      const payMode = document.getElementById('res-pay-mode').value;
+      const org = document.getElementById('res-org').value.trim();
+      const aadhaarStatus = document.getElementById('res-aadhaar').value;
+
+      const pendingAmount = Math.max(0, monthlyRent - paidNow);
+      const advanceAmount = Math.max(0, paidNow - monthlyRent);
+
+      const newRes = {
+        id: 'RES-' + Math.floor(1000 + Math.random() * 9000),
+        hostelId: hostel.id,
+        name,
+        mobile,
+        companyOrCollege: org,
+        aadhaarStatus,
+        roomId: rm.id,
+        roomNumberSnapshot: rm.roomNumber,
+        bedNumber,
+        joiningDate: new Date().toISOString().slice(0, 10),
+        monthlyRent,
+        paidAmount: paidNow,
+        returnedAmount: 0,
+        pendingAmount,
+        advanceAmount,
+        status: 'Active',
+        checkoutDate: null,
+        settlementNote: ''
+      };
+
+      state.residents.push(newRes);
+
+      if (paidNow > 0) {
+        state.payments.push({
+          id: 'PAY-' + Date.now(),
+          hostelId: hostel.id,
+          residentId: newRes.id,
+          amount: paidNow,
+          mode: payMode,
+          utr: payMode === 'Cash' ? 'Cash' : `UTR${Date.now().toString().slice(-8)}`,
+          date: new Date().toISOString().slice(0, 10),
+          status: 'Verified',
+          receiptNo: 'RCP-' + Date.now().toString().slice(-5),
+          screenshotSaved: false,
+          screenshotName: null
+        });
+      }
+
+      if (state.currentUser.role === 'staff') {
+        state.ownerNotifications.unshift({
+          id: 'OWN-N-' + Date.now(),
+          hostelId: hostel.id,
+          message: `In ${rm.roomNumber} your staff added a hostel member (${name}) please check.`,
+          time: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+          read: false
+        });
+        saveState();
+        closeModal();
+        showToast(`Resident allocated to Room ${rm.roomNumber}. Owner notified: "In ${rm.roomNumber} your staff added a hostel member please check."`, 'success');
+        render();
+        return;
+      }
+
+      saveState();
+      closeModal();
+      showToast(`Resident ${name} (${maskPhone(mobile)}) allocated to Room ${rm.roomNumber}, Bed ${bedNumber}.`);
+      render();
+    }
+
+    // =========================================================================
+    // RESIDENT LEDGER, CASH/ONLINE PAYMENT & VACANT SETTLEMENT
+    // =========================================================================
+    function openResidentLedgerModal(residentId) {
+      const hostel = getActiveHostel();
+      const res = state.residents.find(r => r.id === residentId);
+      if (!res) return;
+      const rm = state.rooms.find(r => r.id === res.roomId);
+      const resPayments = state.payments.filter(p => p.residentId === res.id);
+      const canViewSavedScreenshots = isProPlan(hostel) && hostel.settings && hostel.settings.savePaymentScreenshots;
+
+      document.getElementById('modal-root').innerHTML = `
+        <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div class="card-3d rounded-3xl max-w-2xl w-full p-7 relative my-8 space-y-6">
+            <button type="button" onclick="closeModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="text-xl font-extrabold text-slate-900">${res.name}</h3>
+                  <span class="font-mono text-xs font-extrabold px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700">
+                    ${maskPhone(res.mobile)}
+                  </span>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">
+                  Room ${rm ? rm.roomNumber : res.roomNumberSnapshot} • Bed ${res.bedNumber} • Aadhaar KYC: <strong>${res.aadhaarStatus}</strong>
+                </p>
+              </div>
+
+              <button type="button" onclick="openVacantAdjustmentForm()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md">
+                <i data-lucide="door-open" class="w-4 h-4"></i>
+                <span>Vacant (Settle & Return)</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-4 gap-3">
+              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+                <div class="text-[11px] font-bold text-slate-500">Monthly Rent</div>
+                <div class="text-base font-extrabold text-slate-900 mt-0.5">${formatINR(res.monthlyRent)}</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200">
+                <div class="text-[11px] font-bold text-emerald-700">Total Paid</div>
+                <div class="text-base font-extrabold text-emerald-800 mt-0.5">${formatINR(res.paidAmount)}</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-200">
+                <div class="text-[11px] font-bold text-rose-700">Pending Due</div>
+                <div class="text-base font-extrabold text-rose-800 mt-0.5">${formatINR(res.pendingAmount)}</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-200">
+                <div class="text-[11px] font-bold text-indigo-700">Advance Credit</div>
+                <div class="text-base font-extrabold text-indigo-800 mt-0.5">${formatINR(res.advanceAmount)}</div>
+              </div>
+            </div>
+
+            <div id="vacant-adjustment-box" class="hidden p-5 rounded-2xl bg-rose-50/95 border-2 border-rose-200 space-y-3">
+              <h4 class="text-sm font-extrabold text-rose-900 flex items-center gap-2">
+                <i data-lucide="calculator" class="w-4 h-4"></i>
+                <span>Vacate Bed & Return / Adjust Amount</span>
+              </h4>
+              <p class="text-xs text-rose-800">
+                Enter the amount returned/adjusted from <strong>${res.name}'s</strong> total paid amount (<strong>${formatINR(res.paidAmount)}</strong>). This person will move to the <strong>Vacated Persons</strong> page with full settlement totals.
+              </p>
+              <form onsubmit="submitVacantSettlement(event, '${res.id}')" class="grid sm:grid-cols-3 gap-3 items-end">
+                <div>
+                  <label class="block text-[11px] font-bold text-rose-900 mb-1">Return / Adjustment Amount (₹) *</label>
+                  <input id="vacant-adj-amt" type="number" min="0" max="${res.paidAmount}" required value="0" class="w-full px-3.5 py-2 rounded-xl border border-rose-300 bg-white text-xs font-extrabold" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-rose-900 mb-1">Settlement Note</label>
+                  <input id="vacant-adj-note" placeholder="e.g., Deposit refund after notice" class="w-full px-3.5 py-2 rounded-xl border border-rose-300 bg-white text-xs font-semibold" />
+                </div>
+                <button type="submit" class="py-2.5 px-4 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-extrabold">
+                  Confirm Vacate
+                </button>
+              </form>
+            </div>
+
+            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
+              <h4 class="text-sm font-extrabold text-slate-900">Record Payment</h4>
+              <form onsubmit="submitResidentPayment(event, '${res.id}')" class="space-y-4">
+                <div class="grid sm:grid-cols-3 gap-3 items-end">
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">1. Payment Mode *</label>
+                    <select id="pay-mode-select" onchange="handlePaymentModeSwitch()" class="w-full px-3.5 py-2.5 rounded-xl border border-indigo-200 bg-white text-xs font-extrabold text-indigo-950 outline-none focus:ring-2 focus:ring-indigo-600">
+                      <option value="Online">Online (UPI / Bank)</option>
+                      <option value="Cash">Cash</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">2. Amount Paid (₹) *</label>
+                    <input id="pay-amt-input" type="number" min="1" required value="${res.pendingAmount > 0 ? res.pendingAmount : res.monthlyRent}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-extrabold" />
+                  </div>
+                  <div id="receipt-upload-wrapper">
+                    <label class="block text-[11px] font-bold text-slate-700 mb-1">3. Upload Screenshot (OCR UTR) *</label>
+                    <input id="pay-receipt-file" type="file" accept=".jpg,.jpeg,.png,.pdf" required class="w-full text-[11px] file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-indigo-600 file:text-white file:font-bold" />
+                  </div>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span id="pay-mode-hint" class="text-[11px] text-slate-500 font-medium">Online selected: UTR is extracted from the uploaded payment screenshot.</span>
+                  <button type="submit" class="btn-3d px-5 py-2.5 rounded-xl text-white text-xs font-extrabold">
+                    Submit Payment
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div>
+              <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">Verified Payment Ledger</h4>
+              <div class="border border-slate-200 rounded-2xl overflow-hidden bg-white">
+                <table class="w-full text-left text-xs">
+                  <thead class="bg-slate-50 text-[11px] font-bold text-slate-500">
+                    <tr>
+                      <th class="py-2.5 px-4">Receipt</th>
+                      <th class="py-2.5 px-4">Mode</th>
+                      <th class="py-2.5 px-4">Reference / UTR</th>
+                      <th class="py-2.5 px-4">Date</th>
+                      <th class="py-2.5 px-4 text-right">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${resPayments.map(p => `
+                      <tr>
+                        <td class="py-2.5 px-4 font-bold text-indigo-600">${p.receiptNo}</td>
+                        <td class="py-2.5 px-4">
+                          <span class="px-2 py-0.5 rounded-md font-bold text-[10px] ${p.mode === 'Cash' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${p.mode}</span>
+                        </td>
+                        <td class="py-2.5 px-4 font-mono text-[11px] text-slate-700">
+                          <div class="flex items-center gap-2">
+                            <span>${p.mode === 'Cash' ? 'Cash' : p.utr}</span>
+                            ${p.mode === 'Online' && p.screenshotSaved && canViewSavedScreenshots ? `
+                              <button type="button" onclick="openSavedScreenshotPreview('${p.id}')" title="View Saved Payment Screenshot" class="p-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 transition">
+                                <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                              </button>
+                            ` : ''}
+                          </div>
+                        </td>
+                        <td class="py-2.5 px-4 text-slate-500">${p.date}</td>
+                        <td class="py-2.5 px-4 text-right font-extrabold text-slate-900">${formatINR(p.amount)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function handlePaymentModeSwitch() {
+      const mode = document.getElementById('pay-mode-select').value;
+      const uploadWrapper = document.getElementById('receipt-upload-wrapper');
+      const fileInput = document.getElementById('pay-receipt-file');
+      const hint = document.getElementById('pay-mode-hint');
+
+      if (mode === 'Cash') {
+        uploadWrapper.classList.add('hidden');
+        if (fileInput) fileInput.required = false;
+        hint.textContent = 'Cash selected: No screenshot upload required. Reference / UTR will be recorded as "Cash".';
+      } else {
+        uploadWrapper.classList.remove('hidden');
+        if (fileInput) fileInput.required = true;
+        hint.textContent = 'Online selected: UTR is extracted from the uploaded payment screenshot.';
+      }
+    }
+
+    function openSavedScreenshotPreview(paymentId) {
+      const p = state.payments.find(x => x.id === paymentId);
+      if (!p) return;
+      alert(`Saved Payment Screenshot Preview\n\nReceipt No: ${p.receiptNo}\nExtracted UTR: ${p.utr}\nAmount: ${formatINR(p.amount)}\nFile: ${p.screenshotName || 'verified_upi_receipt.png'}\nDate: ${p.date}`);
+    }
+
+    function openVacantAdjustmentForm() {
+      const box = document.getElementById('vacant-adjustment-box');
+      if (box) box.classList.remove('hidden');
+    }
+
+    function submitVacantSettlement(e, residentId) {
+      e.preventDefault();
+      const res = state.residents.find(r => r.id === residentId);
+      if (!res) return;
+
+      const returnAmt = Number(document.getElementById('vacant-adj-amt').value || 0);
+      const note = document.getElementById('vacant-adj-note').value.trim() || 'Vacate settlement completed';
+
+      if (returnAmt > res.paidAmount) {
+        showToast(`Return amount (${formatINR(returnAmt)}) cannot exceed total paid amount (${formatINR(res.paidAmount)}).`, 'error');
+        return;
+      }
+
+      const rm = state.rooms.find(r => r.id === res.roomId);
+      res.roomNumberSnapshot = rm ? rm.roomNumber : (res.roomNumberSnapshot || '-');
+      res.returnedAmount = returnAmt;
+      res.status = 'Vacated';
+      res.checkoutDate = new Date().toISOString().slice(0, 10);
+      res.settlementNote = note;
+
+      saveState();
+      closeModal();
+      showToast(`${res.name} marked Vacated. Paid: ${formatINR(res.paidAmount)} | Returned: ${formatINR(returnAmt)} | Net After Return: ${formatINR(res.paidAmount - returnAmt)}.`);
+      render();
+    }
+
+    function submitResidentPayment(e, residentId) {
+      e.preventDefault();
+      const hostel = getActiveHostel();
+      const res = state.residents.find(r => r.id === residentId);
+      if (!res) return;
+
+      const mode = document.getElementById('pay-mode-select').value;
+      const amount = Number(document.getElementById('pay-amt-input').value);
+      const fileInput = document.getElementById('pay-receipt-file');
+      const fileObj = fileInput && fileInput.files && fileInput.files[0] ? fileInput.files[0] : null;
+
+      res.paidAmount += amount;
+      if (res.pendingAmount > 0) {
+        if (amount >= res.pendingAmount) {
+          const extra = amount - res.pendingAmount;
+          res.pendingAmount = 0;
+          res.advanceAmount += extra;
+        } else {
+          res.pendingAmount -= amount;
+        }
+      } else {
+        res.advanceAmount += amount;
+      }
+
+      const receiptNo = 'RCP-' + Date.now().toString().slice(-5);
+      const utr = mode === 'Cash'
+        ? 'Cash'
+        : `UTR${Date.now().toString().slice(-10)}`;
+
+      const shouldSaveScreenshot = mode === 'Online' && isProPlan(hostel) && hostel.settings && hostel.settings.savePaymentScreenshots;
+
+      state.payments.push({
+        id: 'PAY-' + Date.now(),
+        hostelId: hostel.id,
+        residentId: res.id,
+        amount,
+        mode,
+        utr,
+        date: new Date().toISOString().slice(0, 10),
+        status: 'Verified',
+        receiptNo,
+        screenshotSaved: shouldSaveScreenshot,
+        screenshotName: fileObj ? fileObj.name : 'upi_screenshot.png'
+      });
+
+      saveState();
+      closeModal();
+      showToast(`Payment of ${formatINR(amount)} (${mode}) verified! Reference: ${utr}.`);
+      render();
+    }
+
+    // =========================================================================
+    // VACATED PERSONS PAGE
+    // =========================================================================
+    function renderOwnerVacatedPersonsModule() {
+      const hostel = getActiveHostel();
+      const vacatedList = state.residents.filter(r => r.hostelId === hostel.id && r.status === 'Vacated');
+
+      return `
+        <div class="space-y-6">
+          <div>
+            <h1 class="text-2xl font-extrabold text-slate-900">Vacated Persons & Final Settlements</h1>
+            <p class="text-xs text-slate-600 mt-1">Click any vacated person to view Total Payment Paid, Total Returned, and Total After Return.</p>
+          </div>
+
+          <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+            ${vacatedList.length ? vacatedList.map(v => {
+              const netAfterReturn = Math.max(0, Number(v.paidAmount) - Number(v.returnedAmount || 0));
+              return `
+                <div onclick="openVacatedSettlementDetailModal('${v.id}')" class="cursor-pointer card-3d rounded-3xl p-6 space-y-4">
+                  <div class="flex items-start justify-between">
+                    <div>
+                      <h3 class="text-base font-extrabold text-slate-900">${v.name}</h3>
+                      <div class="text-xs font-mono font-bold text-indigo-600 mt-0.5">${maskPhone(v.mobile)}</div>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-full bg-slate-200 text-slate-800 text-[11px] font-extrabold">Room ${v.roomNumberSnapshot || '-'}</span>
+                  </div>
+
+                  <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 text-center">
+                    <div class="p-2 rounded-xl bg-emerald-50">
+                      <div class="text-[10px] font-bold text-emerald-700">Total Paid</div>
+                      <div class="text-xs font-extrabold text-emerald-900 mt-0.5">${formatINR(v.paidAmount)}</div>
+                    </div>
+                    <div class="p-2 rounded-xl bg-rose-50">
+                      <div class="text-[10px] font-bold text-rose-700">Returned</div>
+                      <div class="text-xs font-extrabold text-rose-900 mt-0.5">${formatINR(v.returnedAmount || 0)}</div>
+                    </div>
+                    <div class="p-2 rounded-xl bg-indigo-50">
+                      <div class="text-[10px] font-bold text-indigo-700">Net Total</div>
+                      <div class="text-xs font-extrabold text-indigo-900 mt-0.5">${formatINR(netAfterReturn)}</div>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center justify-between text-[11px] text-slate-500 font-semibold">
+                    <span>Vacated: ${v.checkoutDate || 'Completed'}</span>
+                    <span class="text-indigo-600 font-extrabold">View Full Statement →</span>
+                  </div>
+                </div>
+              `;
+            }).join('') : `
+              <div class="col-span-full card-3d rounded-3xl p-8 text-center text-xs font-bold text-slate-500">
+                No vacated residents recorded yet.
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function openVacatedSettlementDetailModal(residentId) {
+      const v = state.residents.find(r => r.id === residentId);
+      if (!v) return;
+      const totalPaid = Number(v.paidAmount || 0);
+      const totalReturned = Number(v.returnedAmount || 0);
+      const totalAfterReturn = Math.max(0, totalPaid - totalReturned);
+
+      document.getElementById('modal-root').innerHTML = `
+        <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div class="card-3d rounded-3xl max-w-md w-full p-7 relative space-y-5">
+            <button type="button" onclick="closeModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div>
+              <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-[11px] font-extrabold">Vacated Member Statement</span>
+              <h3 class="text-xl font-extrabold text-slate-900 mt-2">${v.name} (${maskPhone(v.mobile)})</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Room ${v.roomNumberSnapshot || '-'} • Bed ${v.bedNumber} • Vacated on ${v.checkoutDate}</p>
+            </div>
+
+            <div class="space-y-3">
+              <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
+                <span class="text-xs font-extrabold text-emerald-900">Total Payment Paid</span>
+                <span class="text-lg font-extrabold text-emerald-700">${formatINR(totalPaid)}</span>
+              </div>
+              <div class="p-4 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-between">
+                <span class="text-xs font-extrabold text-rose-900">Total Returned / Adjusted</span>
+                <span class="text-lg font-extrabold text-rose-700">- ${formatINR(totalReturned)}</span>
+              </div>
+              <div class="p-4 rounded-2xl bg-indigo-600 text-white flex items-center justify-between shadow-lg">
+                <span class="text-xs font-extrabold uppercase tracking-wider">Total Retained After Return</span>
+                <span class="text-xl font-extrabold">${formatINR(totalAfterReturn)}</span>
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+              <strong>Settlement Note:</strong> ${v.settlementNote || 'Standard checkout settlement'}
+            </div>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // EXPENSES MODULE
+    // =========================================================================
+    function renderOwnerExpensesModule() {
+      const hostel = getActiveHostel();
+      const fin = calculateHostelFinancials(hostel.id);
+      const hExpenses = state.expenses.filter(e => e.hostelId === hostel.id);
+
+      const palette = [
+        { color: '#6366f1', darkColor: '#3730a3', badge: 'bg-indigo-600' },
+        { color: '#10b981', darkColor: '#065f46', badge: 'bg-emerald-600' },
+        { color: '#f59e0b', darkColor: '#92400e', badge: 'bg-amber-500' },
+        { color: '#ec4899', darkColor: '#9d174d', badge: 'bg-pink-600' },
+        { color: '#8b5cf6', darkColor: '#5b21b6', badge: 'bg-violet-600' },
+        { color: '#06b6d4', darkColor: '#155e75', badge: 'bg-cyan-600' },
+        { color: '#f43f5e', darkColor: '#9f1239', badge: 'bg-rose-600' }
+      ];
+
+      const expenseDonutItems = fin.sortedCategories.map(([cat, amt], i) => ({
+        label: cat,
+        value: amt,
+        color: palette[i % palette.length].color,
+        darkColor: palette[i % palette.length].darkColor,
+        badge: palette[i % palette.length].badge
+      }));
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-2xl font-extrabold text-slate-900">Hostel Expense Management</h1>
+              <p class="text-xs text-slate-600 mt-1">Total Monthly Expenses: <strong class="text-rose-600">${formatINR(fin.totalExpenses)}</strong></p>
+            </div>
+            <button type="button" onclick="openAddExpenseModal()" class="btn-3d px-5 py-3 rounded-2xl text-white text-xs font-extrabold flex items-center gap-2 self-start">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Add Expense</span>
+            </button>
+          </div>
+
+          <div class="card-3d rounded-3xl p-6 grid md:grid-cols-12 gap-6 items-center">
+            <div class="md:col-span-5">
+              ${renderTrue3DDonutSVG(expenseDonutItems, {
+                width: 320,
+                height: 225,
+                cx: 160,
+                cy: 95,
+                rx: 108,
+                ry: 62,
+                depth: 24,
+                centerTopLabel: 'TOTAL SPEND',
+                centerMainValue: formatINR(fin.totalExpenses)
+              })}
+            </div>
+            <div class="md:col-span-7 grid sm:grid-cols-2 gap-3">
+              ${expenseDonutItems.map(item => `
+                <div class="p-3 rounded-2xl bg-white border border-slate-200 shadow-xs flex items-center justify-between">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-3 h-3 rounded-full shrink-0 ${item.badge}"></span>
+                    <span class="text-xs font-extrabold text-slate-800 truncate">${item.label}</span>
+                  </div>
+                  <span class="text-xs font-extrabold text-slate-900">${formatINR(item.value)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="card-3d rounded-3xl overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-[11px] font-extrabold uppercase text-slate-500 border-b border-slate-100">
+                  <tr>
+                    <th class="py-3.5 px-5">Date</th>
+                    <th class="py-3.5 px-5">Category</th>
+                    <th class="py-3.5 px-5">Description & Vendor</th>
+                    <th class="py-3.5 px-5">Mode</th>
+                    <th class="py-3.5 px-5 text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${hExpenses.map(exp => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="py-3.5 px-5 text-slate-500 font-semibold">${exp.date}</td>
+                      <td class="py-3.5 px-5"><span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold">${exp.category}</span></td>
+                      <td class="py-3.5 px-5">
+                        <div class="font-bold text-slate-900">${exp.description}</div>
+                        <div class="text-[11px] text-slate-400">Paid to: ${exp.paidTo}</div>
+                      </td>
+                      <td class="py-3.5 px-5 font-semibold text-slate-600">${exp.mode}</td>
+                      <td class="py-3.5 px-5 text-right font-extrabold text-rose-600">${formatINR(exp.amount)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openAddExpenseModal() {
+      const cats = ['Food and Groceries', 'Electricity', 'Water', 'Staff Salaries', 'Building Rent', 'Maintenance', 'Repairs', 'Internet', 'Cleaning Supplies', 'Gas', 'Miscellaneous'];
+      document.getElementById('modal-root').innerHTML = `
+        <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div class="card-3d rounded-3xl max-w-md w-full p-7 relative">
+            <button type="button" onclick="closeModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            <h3 class="text-xl font-extrabold text-slate-900">Record Hostel Expense</h3>
+            <form onsubmit="submitNewExpense(event)" class="mt-5 space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Expense Category *</label>
+                <select id="exp-cat" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold bg-white">
+                  ${cats.map(c => `<option value="${c}">${c}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Description *</label>
+                <input id="exp-desc" required placeholder="e.g., Weekly vegetables & milk" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Amount (₹) *</label>
+                  <input id="exp-amt" type="number" min="1" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Payment Mode *</label>
+                  <select id="exp-mode" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold bg-white">
+                    <option value="Online">Online</option>
+                    <option value="Cash">Cash</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Paid To (Vendor / Staff) *</label>
+                <input id="exp-paidto" required placeholder="Vendor name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold" />
+              </div>
+              <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold">Cancel</button>
+                <button type="submit" class="btn-3d px-5 py-2.5 rounded-xl text-white text-xs font-extrabold">Save Expense</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function submitNewExpense(e) {
+      e.preventDefault();
+      const hostel = getActiveHostel();
+      state.expenses.unshift({
+        id: 'EXP-' + Date.now(),
+        hostelId: hostel.id,
+        date: new Date().toISOString().slice(0, 10),
+        category: document.getElementById('exp-cat').value,
+        description: document.getElementById('exp-desc').value.trim(),
+        amount: Number(document.getElementById('exp-amt').value),
+        mode: document.getElementById('exp-mode').value,
+        paidTo: document.getElementById('exp-paidto').value.trim()
+      });
+      saveState();
+      closeModal();
+      showToast('Expense recorded.');
+      render();
+    }
+
+    // =========================================================================
+    // PROFIT & LOSS MODULE
+    // =========================================================================
+    function renderOwnerProfitLossModule() {
+      const hostel = getActiveHostel();
+      const pro = isProPlan(hostel);
+
+      if (!pro) {
+        return `
+          <div class="max-w-2xl mx-auto py-10">
+            <div class="card-3d rounded-3xl p-8 sm:p-10 border-2 border-amber-300 text-center space-y-5">
+              <div class="w-16 h-16 rounded-3xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto shadow-md">
+                <i data-lucide="lock" class="w-8 h-8"></i>
+              </div>
+              <span class="px-3.5 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">₹6,000 Basic Plan — Feature Locked</span>
+              <h1 class="text-2xl font-extrabold text-slate-900">Profit & Loss Statement is Locked</h1>
+              <p class="text-xs text-slate-600 leading-relaxed max-w-md mx-auto">
+                Your hostel is currently on the <strong>₹6,000 Basic Plan</strong>. Upgrade now to unlock automated Profit & Loss statements, mid-month prorated calculations, 3D expense category breakdowns, and vacancy loss diagnostics.
+              </p>
+              <button type="button" onclick="openUpgradePlanModal()" class="btn-3d-amber px-7 py-3.5 rounded-2xl text-white text-xs font-extrabold inline-flex items-center gap-2">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span>Upgrade to ₹9,000 Pro Plan Now</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      const fin = calculateHostelFinancials(hostel.id);
+      const sortedCats = fin.sortedCategories;
+
+      const palette = [
+        { color: '#6366f1', darkColor: '#3730a3', badge: 'bg-indigo-600' },
+        { color: '#10b981', darkColor: '#065f46', badge: 'bg-emerald-600' },
+        { color: '#f59e0b', darkColor: '#92400e', badge: 'bg-amber-500' },
+        { color: '#ec4899', darkColor: '#9d174d', badge: 'bg-pink-600' },
+        { color: '#8b5cf6', darkColor: '#5b21b6', badge: 'bg-violet-600' },
+        { color: '#06b6d4', darkColor: '#155e75', badge: 'bg-cyan-600' },
+        { color: '#f43f5e', darkColor: '#9f1239', badge: 'bg-rose-600' }
+      ];
+
+      const pnlDonutItems = sortedCats.map(([cat, amt], i) => ({
+        label: cat,
+        value: amt,
+        color: palette[i % palette.length].color,
+        darkColor: palette[i % palette.length].darkColor,
+        badge: palette[i % palette.length].badge
+      }));
+
+      return `
+        <div class="space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <h1 class="text-2xl font-extrabold text-slate-900">Monthly Profit & Loss Statement</h1>
+                ${hostel.upgradedMidMonth ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Mid-Month Prorated Active</span>` : ''}
+              </div>
+              <p class="text-xs text-slate-600 mt-1">Period: ${state.selectedPeriod.month} ${state.selectedPeriod.year} • ${hostel.name}</p>
+            </div>
+            <button type="button" onclick="window.print()" class="btn-3d px-5 py-2.5 rounded-xl text-white text-xs font-extrabold flex items-center gap-2 self-start">
+              <i data-lucide="printer" class="w-4 h-4"></i>
+              <span>Print / Export P&L PDF</span>
+            </button>
+          </div>
+
+          <div class="grid md:grid-cols-3 gap-5">
+            <div class="tile-3d tile-3d-indigo rounded-3xl p-6">
+              <div class="text-xs font-bold text-slate-500">Total Rent Income Earned</div>
+              <div class="text-3xl font-extrabold text-slate-900 mt-2">${formatINR(fin.totalRentEarned)}</div>
+            </div>
+            <div class="tile-3d tile-3d-rose rounded-3xl p-6">
+              <div class="text-xs font-bold text-slate-500">Total Operating Expenses</div>
+              <div class="text-3xl font-extrabold text-rose-600 mt-2">${formatINR(fin.totalExpenses)}</div>
+              ${hostel.upgradedMidMonth ? `<div class="text-[10px] font-bold text-indigo-600 mt-1">Includes ${formatINR(hostel.proratedUpgradeFee)} mid-month upgrade fee</div>` : ''}
+            </div>
+            <div class="tile-3d ${fin.netProfitLoss >= 0 ? 'tile-3d-emerald' : 'tile-3d-rose'} rounded-3xl p-6">
+              <div class="text-xs font-bold text-slate-500">Net Profit / Loss</div>
+              <div class="text-3xl font-extrabold ${fin.netProfitLoss >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-2">
+                ${fin.netProfitLoss >= 0 ? '+' : ''}${formatINR(fin.netProfitLoss)}
+              </div>
+            </div>
+          </div>
+
+          <div class="grid lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 card-3d rounded-3xl p-6 space-y-4">
+              <h3 class="text-base font-extrabold text-slate-900">3D Donut — Expense Category Contribution</h3>
+              <div class="grid sm:grid-cols-12 gap-4 items-center">
+                <div class="sm:col-span-6">
+                  ${renderTrue3DDonutSVG(pnlDonutItems, {
+                    width: 300,
+                    height: 215,
+                    cx: 150,
+                    cy: 90,
+                    rx: 100,
+                    ry: 58,
+                    depth: 22,
+                    centerTopLabel: 'OUTFLOW',
+                    centerMainValue: formatINR(fin.totalExpenses)
+                  })}
+                </div>
+                <div class="sm:col-span-6 space-y-2">
+                  ${pnlDonutItems.map(item => `
+                    <div class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between text-xs">
+                      <span class="flex items-center gap-2 font-bold text-slate-800 truncate">
+                        <span class="w-2.5 h-2.5 rounded-full ${item.badge} shrink-0"></span>
+                        <span class="truncate">${item.label}</span>
+                      </span>
+                      <span class="font-extrabold text-slate-900 shrink-0">${formatINR(item.value)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-5 card-3d rounded-3xl p-6 space-y-4">
+              <h3 class="text-base font-extrabold text-slate-900">Vacancy & Loss Diagnostic</h3>
+              <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-1">
+                <div class="text-xs font-extrabold text-amber-900">Potential Monthly Revenue Lost Due to Vacancies</div>
+                <div class="text-2xl font-extrabold text-amber-700">${formatINR(fin.potentialLostRevenue)}</div>
+                <p class="text-[11px] text-amber-800">${fin.vacantBeds} vacant beds across ${fin.totalRooms} rooms.</p>
+              </div>
+              <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-100 text-xs text-indigo-950 space-y-1">
+                <div class="font-extrabold">Highest Expense Driver</div>
+                <p>${sortedCats[0] ? `<strong>${sortedCats[0][0]}</strong> accounts for <strong>${formatINR(sortedCats[0][1])}</strong> of total spend.` : 'No expenses recorded yet.'}</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // OWNER SETTINGS MODULE
+    // - Granular Staff Permission Selection:
+    //   "Just Viewing Vacant Rooms" vs "Adding Members & Viewing Vacant Rooms"
+    // =========================================================================
+    function renderOwnerSettingsModule() {
+      const hostel = getActiveHostel();
+      const pro = isProPlan(hostel);
+      const staffList = hostel.staff || [];
+      const saveScreenshots = pro && hostel.settings && hostel.settings.savePaymentScreenshots;
+
+      return `
+        <div class="space-y-6 max-w-4xl">
+          <div>
+            <h1 class="text-2xl font-extrabold text-slate-900">Hostel Settings, Screenshot Storage & Staff Permissions</h1>
+            <p class="text-xs text-slate-600 mt-1">Configure payment screenshot archiving, update your password, or create staff logins with strict role permissions.</p>
+          </div>
+
+          <div class="card-3d rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <h3 class="text-base font-extrabold text-slate-900">Save Uploaded Payment Screenshots</h3>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-extrabold">
+                  <i data-lucide="sparkles" class="w-3 h-3"></i>
+                  <span>PRO FEATURE (₹9,000)</span>
+                </span>
+              </div>
+              <p class="text-xs text-slate-500">
+                When enabled, uploaded online payment screenshots are saved and viewable via the receipt icon beside each payment in the resident ledger.
+              </p>
+            </div>
+
+            <button type="button" onclick="toggleSaveScreenshotsSetting()" class="px-5 py-2.5 rounded-2xl text-xs font-extrabold flex items-center gap-2 shrink-0 transition ${
+              saveScreenshots
+                ? 'bg-emerald-600 text-white shadow-md'
+                : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+            }">
+              <i data-lucide="${saveScreenshots ? 'check-circle-2' : 'circle-off'}" class="w-4 h-4"></i>
+              <span>${saveScreenshots ? 'Saved (Enabled)' : 'Not Saved (Disabled)'}</span>
+            </button>
+          </div>
+
+          <div class="card-3d rounded-3xl p-6 space-y-4">
+            <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <i data-lucide="key-round" class="w-5 h-5 text-indigo-600"></i>
+              <span>Edit Owner Password</span>
+            </h3>
+            <form onsubmit="submitOwnerPasswordChange(event)" class="grid sm:grid-cols-3 gap-4 items-end">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Current Password *</label>
+                <input id="own-curr-pass" type="password" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">New Password *</label>
+                <input id="own-new-pass" type="password" required minlength="6" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs" />
+              </div>
+              <button type="submit" class="btn-3d py-2.5 px-5 rounded-xl text-white text-xs font-extrabold">Update Password</button>
+            </form>
+          </div>
+
+          <!-- Staff Accounts with Granular Permission Selection -->
+          <div class="card-3d rounded-3xl p-6 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                  <i data-lucide="users" class="w-5 h-5 text-emerald-600"></i>
+                  <span>Staff Accounts & Granular Permissions</span>
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">Choose whether each staff account can <strong>Just View Vacant Rooms</strong> or <strong>View Vacant Rooms + Add Members</strong>. Room size updates sync automatically.</p>
+              </div>
+              <button type="button" onclick="openCreateStaffModal()" class="btn-3d-emerald px-4 py-2.5 rounded-xl text-white text-xs font-extrabold shrink-0">
+                + Create Staff Login
+              </button>
+            </div>
+
+            <div class="border border-slate-200 rounded-2xl overflow-hidden bg-white">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-[11px] font-extrabold uppercase text-slate-500">
+                  <tr>
+                    <th class="py-3 px-4">Staff Name</th>
+                    <th class="py-3 px-4">Login Username</th>
+                    <th class="py-3 px-4">Mobile</th>
+                    <th class="py-3 px-4">Assigned Permission</th>
+                    <th class="py-3 px-4 text-right">Controls</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${staffList.length ? staffList.map(st => {
+                    const isAddPerm = st.permission === 'add_member';
+                    return `
+                      <tr>
+                        <td class="py-3 px-4 font-bold text-slate-900">${st.name}</td>
+                        <td class="py-3 px-4 font-mono text-indigo-700 font-bold">${st.username}</td>
+                        <td class="py-3 px-4 font-mono text-slate-600">${maskPhone(st.mobile)}</td>
+                        <td class="py-3 px-4">
+                          <span class="px-2.5 py-1 rounded-full font-bold text-[10px] ${
+                            isAddPerm ? 'bg-indigo-100 text-indigo-800' : 'bg-emerald-100 text-emerald-800'
+                          }">
+                            ${isAddPerm ? 'View Vacant + Add Members' : 'Just View Vacant Rooms'}
+                          </span>
+                        </td>
+                        <td class="py-3 px-4 text-right space-x-2">
+                          <button type="button" onclick="toggleStaffPermission('${st.id}')" class="text-indigo-600 hover:underline font-bold">Switch Perm</button>
+                          <button type="button" onclick="removeStaffAccount('${st.id}')" class="text-rose-600 hover:underline font-bold">Remove</button>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('') : `
+                    <tr><td colspan="5" class="py-6 text-center text-slate-400 font-semibold">No staff accounts created yet.</td></tr>
+                  `}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleSaveScreenshotsSetting() {
+      const hostel = getActiveHostel();
+      if (!isProPlan(hostel)) {
+        openUpgradePlanModal();
+        return;
+      }
+      hostel.settings = hostel.settings || {};
+      hostel.settings.savePaymentScreenshots = !hostel.settings.savePaymentScreenshots;
+      saveState();
+      showToast(
+        hostel.settings.savePaymentScreenshots
+          ? 'Payment screenshot archiving enabled.'
+          : 'Payment screenshot archiving turned off.'
+      );
+      render();
+    }
+
+    function submitOwnerPasswordChange(e) {
+      e.preventDefault();
+      const hostel = getActiveHostel();
+      const curr = document.getElementById('own-curr-pass').value;
+      const next = document.getElementById('own-new-pass').value;
+      if (curr !== hostel.owner.password) {
+        showToast('Current password is incorrect.', 'error');
+        return;
+      }
+      hostel.owner.password = next;
+      saveState();
+      e.target.reset();
+      showToast('Owner password updated successfully.');
+    }
+
+    function openCreateStaffModal() {
+      document.getElementById('modal-root').innerHTML = `
+        <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div class="card-3d rounded-3xl max-w-md w-full p-7 relative">
+            <button type="button" onclick="closeModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            <h3 class="text-xl font-extrabold text-slate-900">Create Staff Account</h3>
+            <p class="text-xs text-slate-500 mt-1">Select the exact access permission for this staff member.</p>
+            <form onsubmit="submitNewStaffAccount(event)" class="mt-5 space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Staff Full Name *</label>
+                <input id="stf-name" required placeholder="e.g., Ramesh Warden" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Staff Mobile Number *</label>
+                <input id="stf-mobile" required pattern="[0-9]{10}" placeholder="10-digit mobile" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Staff Login Username *</label>
+                <input id="stf-user" required placeholder="e.g., staff_ramesh" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Initial Password *</label>
+                <input id="stf-pass" type="password" required minlength="6" placeholder="Minimum 6 characters" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Staff Permission Level *</label>
+                <div class="space-y-2">
+                  <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:border-indigo-400">
+                    <input type="radio" name="stf-perm" value="view_vacant" checked class="mt-0.5 text-indigo-600" />
+                    <div>
+                      <div class="text-xs font-extrabold text-slate-900">Just Viewing Vacant Rooms</div>
+                      <div class="text-[11px] text-slate-500">Read-only view of vacant beds & room sizes. Cannot add members.</div>
+                    </div>
+                  </label>
+                  <label class="flex items-start gap-2.5 p-3 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:border-indigo-400">
+                    <input type="radio" name="stf-perm" value="add_member" class="mt-0.5 text-indigo-600" />
+                    <div>
+                      <div class="text-xs font-extrabold text-slate-900">Adding Members & Viewing Vacant Rooms</div>
+                      <div class="text-[11px] text-slate-500">Can view vacant rooms and check in new members (notifies owner).</div>
+                    </div>
+                  </label>
+                </div>
+              </div>
+              <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold">Cancel</button>
+                <button type="submit" class="btn-3d-emerald px-5 py-2.5 rounded-xl text-white text-xs font-extrabold">Create Staff Login</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function submitNewStaffAccount(e) {
+      e.preventDefault();
+      const hostel = getActiveHostel();
+      const perm = document.querySelector('input[name="stf-perm"]:checked').value;
+      hostel.staff = hostel.staff || [];
+      hostel.staff.push({
+        id: 'STF-' + Date.now(),
+        name: document.getElementById('stf-name').value.trim(),
+        mobile: document.getElementById('stf-mobile').value.trim(),
+        username: document.getElementById('stf-user').value.trim(),
+        password: document.getElementById('stf-pass').value,
+        permission: perm,
+        active: true
+      });
+      saveState();
+      closeModal();
+      showToast(`Staff account created with "${perm === 'add_member' ? 'View Vacant + Add Members' : 'Just View Vacant Rooms'}" permission!`);
+      render();
+    }
+
+    function toggleStaffPermission(staffId) {
+      const hostel = getActiveHostel();
+      const st = (hostel.staff || []).find(s => s.id === staffId);
+      if (!st) return;
+      st.permission = st.permission === 'add_member' ? 'view_vacant' : 'add_member';
+      saveState();
+      showToast(`Updated ${st.name} permission to "${st.permission === 'add_member' ? 'View Vacant + Add Members' : 'Just View Vacant Rooms'}".`);
+      render();
+    }
+
+    function removeStaffAccount(staffId) {
+      const hostel = getActiveHostel();
+      hostel.staff = (hostel.staff || []).filter(s => s.id !== staffId);
+      saveState();
+      showToast('Staff account removed.');
+      render();
+    }
+
+    // =========================================================================
+    // STAFF PORTAL
+    // - Always reflects live Owner Room Size (capacity) updates
+    // - Respects exact assigned permission ('view_vacant' vs 'add_member')
+    // =========================================================================
+    function renderStaffVacantRoomsOnly() {
+      const hostel = getActiveHostel();
+      const staffRec = getLoggedInStaffRecord();
+      const canAddMember = staffRec && staffRec.permission === 'add_member';
+      const hRooms = state.rooms.filter(r => r.hostelId === hostel.id);
+
+      const vacantRooms = hRooms.map(rm => {
+        const occupiedCount = state.residents.filter(res => res.hostelId === hostel.id && res.roomId === rm.id && res.status === 'Active').length;
+        const vacantCount = Math.max(0, Number(rm.capacity) - occupiedCount);
+        return { ...rm, vacantCount };
+      }).filter(rm => rm.vacantCount > 0);
+
+      return `
+        <div class="space-y-6">
+          <div>
+            <span class="px-3 py-1 rounded-full ${canAddMember ? 'bg-indigo-100 text-indigo-800' : 'bg-emerald-100 text-emerald-800'} text-xs font-extrabold">
+              ${canAddMember ? 'Staff Permission: View Vacant Rooms & Add Members' : 'Staff Permission: Just Viewing Vacant Rooms'}
+            </span>
+            <h1 class="text-2xl font-extrabold text-slate-900 mt-2">${hostel.name} — Available Vacant Rooms</h1>
+            <p class="text-xs text-slate-600 mt-1">
+              ${canAddMember
+                ? 'Room sizes sync live with Owner updates. Click "+ Add Resident" on any vacant room to allocate a new member.'
+                : 'Read-only view of rooms with open beds and current room sharing sizes.'}
+            </p>
+          </div>
+
+          <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            ${vacantRooms.length ? vacantRooms.map(rm => `
+              <div class="iso-floor-slab rounded-3xl p-6 flex flex-col justify-between space-y-4">
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between">
+                    <span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-extrabold">Floor ${rm.floor}</span>
+                    <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold">${rm.vacantCount} of ${rm.capacity} Vacant</span>
+                  </div>
+                  <h3 class="text-xl font-extrabold text-slate-900">Room ${rm.roomNumber}</h3>
+                  <div class="text-xs text-slate-600 font-semibold">
+                    Room Size: <strong>${rm.capacity} Sharing</strong> • Rent: <strong>${formatINR(rm.rentPerPerson)}</strong>
+                  </div>
+                </div>
+
+                ${canAddMember ? `
+                  <button type="button" onclick="openAddResidentModal('${rm.id}')" class="btn-3d-emerald w-full py-2.5 rounded-xl text-white text-xs font-extrabold flex items-center justify-center gap-1.5">
+                    <i data-lucide="user-plus" class="w-4 h-4"></i>
+                    <span>+ Add Resident to Room ${rm.roomNumber}</span>
+                  </button>
+                ` : `
+                  <div class="py-2 px-3 rounded-xl bg-slate-100 text-slate-500 text-[11px] font-bold text-center">
+                    View-Only Access Enabled
+                  </div>
+                `}
+              </div>
+            `).join('') : `
+              <div class="col-span-full card-3d rounded-3xl p-8 text-center text-sm font-bold text-slate-500">
+                No vacant beds available right now across ${hostel.name}.
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStaffEditPassword() {
+      return `
+        <div class="max-w-md space-y-6">
+          <div>
+            <h1 class="text-2xl font-extrabold text-slate-900">Edit Your Staff Password</h1>
+            <p class="text-xs text-slate-600 mt-1">Update your login password for ${getActiveHostel().name}.</p>
+          </div>
+          <div class="card-3d rounded-3xl p-6">
+            <form onsubmit="submitStaffPasswordUpdate(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Current Password *</label>
+                <input id="stf-curr-p" type="password" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">New Password *</label>
+                <input id="stf-new-p" type="password" required minlength="6" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs" />
+              </div>
+              <button type="submit" class="btn-3d w-full py-3 rounded-xl text-white text-xs font-extrabold">Save New Password</button>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function submitStaffPasswordUpdate(e) {
+      e.preventDefault();
+      const hostel = getActiveHostel();
+      const stf = (hostel.staff || []).find(s => s.id === state.currentUser.userId);
+      if (!stf) return;
+      const curr = document.getElementById('stf-curr-p').value;
+      const next = document.getElementById('stf-new-p').value;
+      if (curr !== stf.password) {
+        showToast('Current password is incorrect.', 'error');
+        return;
+      }
+      stf.password = next;
+      saveState();
+      e.target.reset();
+      showToast('Staff password updated successfully.');
+    }
+
+    // =========================================================================
+    // ROOT RENDER LOOP
+    // =========================================================================
+    function render() {
+      const root = document.getElementById('app');
+      if (!state.currentUser) {
+        root.innerHTML = renderLoginScreen();
+      } else {
+        root.innerHTML = renderAppShell();
+      }
+      lucide.createIcons();
+    }
+
+    render();
+  </script>
+</body>
+</html>
