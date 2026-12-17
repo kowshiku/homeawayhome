@@ -3507,7 +3507,7 @@
       const receiptNo = 'RCP-' + Date.now().toString().slice(-5);
       const utr = mode === 'Cash'
         ? 'Cash'
-        : `UTR${Date.now().toString().slice(-10)}`;
+        : (window.nextUtr || `UTR${Date.now().toString().slice(-10)}`);
 
       const shouldSaveScreenshot = mode === 'Online' && isProPlan(hostel) && hostel.settings && hostel.settings.savePaymentScreenshots;
 
@@ -4635,5 +4635,484 @@
 
     render();
   </script>
+<!-- ===== Added features ===== -->
+<style>.donut-3d-slice{cursor:pointer;transition:transform .3s,filter .3s}
+.d3.sel .donut-3d-slice{filter:saturate(.2) brightness(1.2)}
+.d3.sel .donut-3d-slice.on{filter:none;transform:translateY(-10px)}
+.d3 text{pointer-events:none}
+@media (max-width:640px){#app .card-3d,#modal-root .card-3d{padding:1rem}#app .overflow-x-auto table{min-width:520px}}
+#toast-container{z-index:80}#modal-root>.overflow-y-auto{align-items:flex-start}#modal-root>.overflow-y-auto>*{margin-top:auto;margin-bottom:auto}</style>
+<script>
+// Fill these from emailjs.com to send login emails automatically
+const EMAILJS = { service_id: '', template_id: '', user_id: '' };
+const $v = id => (document.getElementById(id)?.value || '').trim();
+const BTN = 'px-3 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold';
+const imgTag = src => src ? `<img src="${src}" alt="Payment screenshot" class="max-h-[60vh] mx-auto rounded-xl">` : '<p class="text-xs font-bold">No screenshot stored.</p>';
+function pop(html) {
+  const d = document.createElement('div');
+  d.className = 'fixed inset-0 z-[70] bg-slate-900/80 flex p-4 overflow-y-auto';
+  d.innerHTML = `<div class="bg-white rounded-3xl p-5 m-auto w-full max-w-md space-y-3 text-center">${html}<button type="button" data-x class="w-full py-2.5 rounded-xl border text-xs font-bold">Close</button></div>`;
+  d.querySelector('[data-x]').onclick = () => d.remove();
+  document.body.append(d);
+  return d;
+}
+const edit = (html, fn) => { const box = document.createElement('div'); box.innerHTML = html; fn(box); return box.innerHTML; };
+function shrink(file) {
+  return new Promise((ok, no) => {
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, 700 / img.width), c = document.createElement('canvas');
+      c.width = img.width * s; c.height = img.height * s;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      ok(c.toDataURL('image/jpeg', 0.7));
+    };
+    img.onerror = no;
+    img.src = URL.createObjectURL(file);
+  });
+}
+async function readUtr(file) {
+  try {
+    if (!window.Tesseract) await new Promise((ok, no) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+      s.onload = ok; s.onerror = no; document.head.append(s);
+    });
+    const t = (await Tesseract.recognize(file, 'eng')).data.text;
+    ocrText = t;
+    const m = t.match(/(?:UTR|UPI|Transaction|Ref)[\s\S]{0,60}?\b(\d{4} ?\d{4} ?\d{4})\b/i);
+    return m ? m[1].replace(/ /g, '') : '';
+  } catch { return null; }
+}
+
+/* 1. Vacant button, payment + vacate, image popup */
+openVacantAdjustmentForm = () => {
+  const b = document.getElementById('vacant-adjustment-box');
+  b.classList.remove('hidden');
+  b.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+const basePay = submitResidentPayment;
+submitResidentPayment = async (e, id) => {
+  e.preventDefault();
+  const form = e.target, btn = form.querySelector('[type=submit]');
+  const res = state.residents.find(r => r.id === id);
+  const file = document.getElementById('pay-receipt-file').files[0];
+  const box = document.getElementById('vacant-adjustment-box');
+  const ret = Number($v('vacant-adj-amt')), note = $v('vacant-adj-note');
+  const vacate = !box.classList.contains('hidden') && ret > 0;
+  if (vacate && ret > res.paidAmount + Number($v('pay-amt-input'))) return showToast('Return amount is more than total paid.', 'error');
+  let utr = '', shot = '';
+  if ($v('pay-mode-select') === 'Online') {
+    btn.disabled = true; btn.textContent = 'Reading screenshot…';
+    try { shot = await shrink(file); } catch { }
+    utr = await readUtr(file) || '';
+    btn.disabled = false; btn.textContent = 'Submit Payment';
+    if (!form.isConnected) return;
+    if (!shot || !/^\d{12}$/.test(utr)) return showToast('Invalid file. Please upload the correct one.', 'error');
+    if (state.payments.some(p => p.utr === utr)) return showToast('This UTR is already recorded.', 'error');
+  }
+  window.nextUtr = utr;
+  basePay(e, id);
+  window.nextUtr = '';
+  const p = state.payments[state.payments.length - 1];
+  if (p.screenshotSaved) p.screenshot = shot;
+  if (vacate) Object.assign(res, {
+    status: 'Vacated', returnedAmount: ret, checkoutDate: todayStr(),
+    settlementNote: note || 'Vacate settlement completed',
+    roomNumberSnapshot: state.rooms.find(r => r.id === res.roomId)?.roomNumber || '-'
+  });
+  saveState(); render();
+};
+openSavedScreenshotPreview = id => pop(imgTag(state.payments.find(p => p.id === id)?.screenshot));
+const baseVac = openVacatedSettlementDetailModal;
+openVacatedSettlementDetailModal = id => {
+  baseVac(id);
+  document.querySelector('#modal-root .card-3d').insertAdjacentHTML('beforeend', state.payments.filter(p => p.residentId === id).map(p =>
+    `<div class="flex justify-between gap-2 text-xs border-t pt-2"><span>${p.date} · ${p.mode} · ${p.utr}</span><b>${formatINR(p.amount)}</b>${p.screenshot ? `<button type="button" onclick="openSavedScreenshotPreview('${p.id}')" class="font-bold text-indigo-600">View</button>` : ''}</div>`).join(''));
+};
+
+/* 2. Promo code, login popup and email */
+const baseRegForm = renderSuperAdminRegisterHostel;
+renderSuperAdminRegisterHostel = () => edit(baseRegForm(), box => box.querySelector('form [type=submit]')?.parentElement.insertAdjacentHTML('beforebegin',
+  '<label class="block text-xs font-bold text-slate-700">Promo (optional): amount like 1000, 15%, or a code for 15% off<input id="reg-promo" class="block w-full mt-1 px-3.5 py-2.5 rounded-xl border border-slate-200"></label>'));
+const baseReg = submitNewHostelRegistration;
+submitNewHostelRegistration = async e => {
+  const promo = $v('reg-promo'), n = state.hostels.length;
+  baseReg(e);
+  if (state.hostels.length === n) return;
+  const h = state.hostels[n], o = h.owner;
+  h.promoCode = promo; h.paymentDue = true; saveState();
+  const text = `Username: ${o.username}\nPassword: ${o.password}`;
+  const d = pop(`<h3 class="font-extrabold">${esc(h.name)} created</h3><p class="text-sm font-mono whitespace-pre-line">${esc(text)}</p><p data-s class="text-xs">Sending email…</p><a class="block ${BTN}" href="mailto:${encodeURIComponent(o.email)}?subject=Your%20login&body=${encodeURIComponent(text)}">Send from my mail app</a>`);
+  let sent = false;
+  if (EMAILJS.service_id) try {
+    sent = (await fetch('https://api.emailjs.com/api/v1.0/email/send', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...EMAILJS, template_params: { to_email: o.email, name: o.name, username: o.username, password: o.password } }) })).ok;
+  } catch { }
+  d.querySelector('[data-s]').textContent = sent ? `Emailed to ${o.email}` : 'Not emailed automatically. Use the button below.';
+};
+
+/* 3. Payment screenshot, after-login payment, admin review */
+let regShot = '', shotOk = false, ocrText = '';
+function payable(h) {
+  const code = (h.promoCode || '').replace(/[₹,\s]/g, ''), amt = Number(h.planAmount);
+  if (!code) return amt;
+  const off = /^\d+%$/.test(code) ? amt * parseInt(code) / 100 : /^\d+$/.test(code) ? Number(code) : amt * 0.15;
+  return Math.max(1, Math.round(amt - off));
+}
+const gated = () => {
+  const h = state.currentUser?.role === 'owner' && getActiveHostel();
+  return h && h.paymentDue && getUpi().vpa ? h : null;
+};
+const basePM = openPaymentModal;
+openPaymentModal = id => {
+  const h = findHostel(id), plan = h.planAmount, status = h.status;
+  if (h.paymentDue || status === 'Payment Pending') h.planAmount = payable(h);
+  if (h.paymentDue) h.status = 'Payment Pending';
+  const due = h.planAmount;
+  try { basePM(id); } finally { h.planAmount = plan; h.status = status; }
+  regShot = '';
+  const root = document.getElementById('modal-root'), title = root.querySelector('h3');
+  if (due < plan) title.insertAdjacentHTML('afterend', `<p class="text-xs font-bold text-emerald-700">Plan ${formatINR(plan)} − discount ${formatINR(plan - due)} = ${formatINR(due)}</p>`);
+  if (gated()?.id === id) {
+    title.textContent = 'Pay to activate your account';
+    root.querySelector('[aria-label="Close"]').remove();
+    root.querySelector('.card-3d').insertAdjacentHTML('beforeend', '<button type="button" onclick="handleLogout()" class="w-full py-2.5 rounded-xl border border-rose-300 text-rose-700 text-xs font-extrabold">Log out</button>');
+  }
+  const ref = document.getElementById('pay-ref'), form = ref?.form;
+  if (!form) return;
+  ref.readOnly = true; ref.placeholder = 'Filled from your screenshot';
+  form.insertAdjacentHTML('afterbegin', '<label class="block text-xs font-bold">Payment screenshot *<input id="pay-shot" type="file" accept="image/*" required class="block mt-1 text-xs"></label><p id="shot-msg" aria-live="polite" class="text-xs font-bold text-rose-700"></p>');
+  const shot = document.getElementById('pay-shot'), msg = document.getElementById('shot-msg');
+  shot.onchange = async () => {
+    const file = shot.files[0];
+    ref.value = ''; regShot = ''; shotOk = false; ocrText = '';
+    if (!file) return;
+    msg.textContent = 'Reading screenshot…';
+    let utr = '', img = '';
+    try { img = await shrink(file); utr = await readUtr(file); } catch { }
+    if (!form.isConnected || shot.files[0] !== file) return;
+    if (utr) { regShot = img; ref.value = utr; shotOk = matchesPayment(ocrText, due); msg.textContent = 'Transaction ID read. Check it, then submit.'; return; }
+    msg.textContent = utr === null ? 'Could not load the reader. Check your internet and choose the file again.' : 'Invalid file. Please upload the correct one.';
+    shot.value = '';
+  };
+};
+const baseSubmit = submitPayment;
+submitPayment = (e, id) => {
+  e.preventDefault();
+  const h = findHostel(id), ref = $v('pay-ref');
+  if (!ref) return showToast('Upload your payment screenshot first.', 'error');
+  if (!h.paymentDue) {
+    baseSubmit(e, id);
+    const p = (h.payments || []).find(x => x.ref === ref);
+    if (p && !p.screenshot) { p.screenshot = regShot; saveState(); }
+    return;
+  }
+  if (state.hostels.some(x => (x.payments || []).some(p => p.ref === ref))) return showToast('This transaction ID has already been used.', 'error');
+  (h.payments = h.payments || []).unshift({ ref, date: $v('pay-date'), amount: payable(h), type: 'Registration', status: 'Awaiting Confirm', screenshot: regShot });
+  h.paymentDue = false;
+  state.adminNotifications.unshift({ id: 'ADM-N-' + Date.now(), hostelId: h.id, type: 'waitlist', time: nowStr(), read: false, message: `Payment submitted: ${esc(h.name)}, Ref ${ref}. Please verify.` });
+  saveState(); closeModal(); render();
+  showToast('Payment sent for confirmation.');
+};
+const baseClose = closeModal;
+closeModal = () => { if (!gated()) baseClose(); };
+let gateOpen = false;
+const baseRender = render;
+render = () => {
+  baseRender();
+  const h = gated();
+  if (h) { openPaymentModal(h.id); gateOpen = true; }
+  else if (gateOpen) { gateOpen = false; baseClose(); }
+};
+function reviewPayment(id, done) {
+  const h = findHostel(id), p = (h.payments || [])[0];
+  const d = pop(`<h3 class="font-extrabold">${esc(h.name)}</h3><p class="text-xs">UTR: <b>${p ? p.ref : 'none'}</b>${p ? ' · ' + formatINR(p.amount) : ''}</p>${p?.needsCheck ? '<p class="text-xs font-bold text-rose-700">Sent through support. Check the amount and payee.</p>' : ''}${imgTag(p?.screenshot)}<button type="button" data-ok class="w-full ${BTN}">${done ? 'Confirm registration' : 'Confirm payment'}</button>`);
+  d.querySelector('[data-ok]').onclick = () => {
+    d.remove();
+    if (done) return done(id);
+    if (p.type === 'Renewal' && p.status === 'Awaiting Confirm') {
+      h.subscriptionEnd = addOneYear(daysLeft(h) > 0 ? h.subscriptionEnd : todayStr());
+      if (h.status === 'Expired') h.status = h.setupCompleted ? 'Active' : 'Pending Initial Setup';
+    }
+    p.status = 'Confirmed'; h.paymentDue = false; saveState(); render();
+  };
+}
+const baseApprove = approveWaitlistHostel;
+approveWaitlistHostel = id => reviewPayment(id, baseApprove);
+const baseTable = renderHostelsTableCard;
+renderHostelsTableCard = () => edit(baseTable(), box => {
+  const list = state.hostels.filter(h => h.status !== 'Payment Pending');
+  box.querySelectorAll('tbody tr').forEach((tr, i) => {
+    const h = list[i], p = (h.payments || [])[0];
+    tr.cells[0].insertAdjacentHTML('beforeend', `${p ? `<div class="text-[11px] font-mono">UTR ${p.ref}</div>` : ''}${h.promoCode ? `<div class="text-[11px]">Promo: ${esc(h.promoCode)}</div>` : ''}${p?.screenshot ? `<button type="button" onclick="reviewPayment('${h.id}'${h.status === 'Waitlist' ? ', baseApprove' : ''})" class="text-[11px] font-bold text-indigo-600 underline">${p.status === 'Awaiting Confirm' ? 'Review screenshot' : 'View screenshot'}</button>` : ''}`);
+    tr.cells[tr.cells.length - 1].insertAdjacentHTML('beforeend', `<button type="button" onclick="allowPriceEdit('${h.id}')" class="px-3 py-1.5 rounded-xl border text-xs font-bold">${h.priceUnlock ? 'Price edit allowed' : 'Allow price edit'}</button>`);
+  });
+});
+
+/* 4. Sharing prices */
+const SHARES = Array.from({ length: 12 }, (_, i) => i + 1);
+// Types chosen at registration; older hostels use the types their rooms already have
+const typesOf = h => {
+  const rooms = [...new Set(state.rooms.filter(r => r.hostelId === h.id).map(r => Number(r.capacity)))].sort((a, b) => a - b);
+  return h.sharingTypes || (rooms.length ? rooms : SHARES.slice(0, 6));
+};
+function allowPriceEdit(id) {
+  const h = findHostel(id);
+  h.priceUnlock = true;
+  pushAlert(h, 'You can edit sharing prices one more time.');
+  saveState(); render();
+}
+const baseSettings = renderOwnerSettingsModule;
+renderOwnerSettingsModule = () => {
+  const h = getActiveHostel();
+  const locked = h.priceMonth === todayStr().slice(0, 7) && !h.priceUnlock;
+  const price = n => h.sharingPrices?.[n] ?? state.rooms.find(r => r.hostelId === h.id && Number(r.capacity) === n)?.rentPerPerson ?? '';
+  return baseSettings() + `<div class="card-3d rounded-3xl p-6 mt-6 max-w-4xl space-y-3"><h3 class="font-extrabold">Room sharing prices (₹ per person)</h3>
+  <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">${typesOf(h).map(n => `<label class="text-xs font-bold">${n} sharing<input id="share-${n}" type="number" min="0" value="${price(n)}" ${locked ? 'disabled' : ''} class="block w-full mt-1 px-3 py-2 rounded-xl border"></label>`).join('')}</div>
+  ${locked ? '<p class="text-xs font-bold text-amber-700">Already changed this month. To change again, contact us: 9494674405 / 8499024044.</p>' : `<button type="button" onclick="savePrices()" class="${BTN}">Confirm prices</button>`}</div>`;
+};
+function savePrices() {
+  const h = getActiveHostel();
+  const prices = {};
+  SHARES.forEach(n => { if (Number($v('share-' + n)) > 0) prices[n] = Number($v('share-' + n)); });
+  if (!Object.keys(prices).length || !confirm('Confirm these prices? You can change them only once a month.')) return;
+  h.sharingPrices = prices; h.priceMonth = todayStr().slice(0, 7); h.priceUnlock = false;
+  state.rooms.forEach(r => { if (r.hostelId === h.id && prices[r.capacity]) r.rentPerPerson = prices[r.capacity]; });
+  saveState(); render();
+  showToast('Prices confirmed.');
+}
+const baseStaff = renderStaffVacantRoomsOnly;
+renderStaffVacantRoomsOnly = () => {
+  const p = getActiveHostel().sharingPrices;
+  return (p ? `<div class="card-3d rounded-3xl p-5 mb-5"><h3 class="font-extrabold mb-2">Price list</h3>${Object.entries(p).map(([n, a]) => `<div class="flex justify-between text-sm border-t py-1"><span>${n} sharing</span><b>${formatINR(a)}</b></div>`).join('')}</div>` : '') + baseStaff();
+};
+
+/* 5. Clickable 3D donuts, rotating login donut */
+const SLICES = [['Rent', 35000, '#6366f1', '#3730a3'], ['Food', 34000, '#10b981', '#065f46'], ['Staff', 24000, '#f59e0b', '#92400e'], ['Power', 14500, '#ec4899', '#9d174d']]
+  .map(([label, value, color, darkColor]) => ({ label, value, color, darkColor }));
+const HINT = 'Tap a colour to see its name and price';
+const base3D = renderTrue3DDonutSVG;
+renderTrue3DDonutSVG = (items, options) => {
+  const total = items.reduce((a, x) => a + Number(x.value || 0), 0);
+  let i = 0;
+  const svg = base3D(items, options).replace(/<g class="donut-3d-slice">/g, () => {
+    const it = items[i++];
+    return `<g class="donut-3d-slice" data-info="${esc(it.label).replace(/"/g, '&quot;')}: ${formatINR(it.value)} (${Math.round(it.value / total * 100)}%)">`;
+  });
+  return i ? `<div class="d3 w-full text-center">${svg}<p aria-live="polite" class="d3-info text-sm font-extrabold text-slate-800 mt-2">${HINT}</p></div>` : svg;
+};
+function showSlice(d, g) {
+  d.classList.toggle('sel', !!g);
+  d.querySelectorAll('.donut-3d-slice').forEach(x => x.classList.toggle('on', x === g));
+  d.querySelector('.d3-info').textContent = g ? g.dataset.info : HINT;
+}
+// A tap on a colour selects it; a tap anywhere else, or Escape, closes it
+const closeSlices = target => {
+  const g = target?.closest('.donut-3d-slice');
+  document.querySelectorAll('.d3').forEach(d => showSlice(d, g && d.contains(g) ? g : null));
+};
+document.addEventListener('pointerdown', e => closeSlices(e.target));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSlices(); });
+let spin = 0;
+// Small solid 3D pie with callout lines, rotating
+function loginDonut() {
+  const total = SLICES.reduce((t, x) => t + x.value, 0), cx = 160, cy = 84, rx = 72, ry = 42, depth = 14;
+  const at = (a, dy = 0, k = 1) => `${(cx + rx * k * Math.cos(a)).toFixed(1)} ${(cy + ry * k * Math.sin(a) + dy).toFixed(1)}`;
+  let from = spin - Math.PI / 2;
+  const parts = SLICES.map(x => {
+    const sweep = x.value / total * Math.PI * 2, a = from, b = from += sweep;
+    return { ...x, a, b, m: a + sweep / 2, big: sweep > Math.PI ? 1 : 0 };
+  });
+  const walls = [...parts].sort((p, q) => Math.sin(p.m) - Math.sin(q.m)).map(p =>
+    `<path fill="${p.darkColor}" d="M ${at(p.a)} A ${rx} ${ry} 0 ${p.big} 1 ${at(p.b)} L ${at(p.b, depth)} A ${rx} ${ry} 0 ${p.big} 0 ${at(p.a, depth)} Z"/>`).join('');
+  const tops = parts.map(p => {
+    const lx = cx + 115 * Math.cos(p.m), ly = cy + 68 * Math.sin(p.m), side = Math.cos(p.m) >= 0 ? 1 : -1, x1 = lx - side * 24;
+    return `<g class="donut-3d-slice" data-info="${p.label}: ${formatINR(p.value)} (${Math.round(p.value / total * 100)}%)">
+      <path fill="${p.color}" stroke="#fff" stroke-width="1.5" d="M ${cx} ${cy} L ${at(p.a)} A ${rx} ${ry} 0 ${p.big} 1 ${at(p.b)} Z"/>
+      <path fill="none" stroke="#334155" stroke-width="1.2" stroke-linecap="round" d="M ${at(p.m, 0, 0.7)} Q ${x1 - side * 8} ${ly} ${x1} ${ly} H ${lx + side * 24}"/>
+      <text x="${lx}" y="${ly - 3}" text-anchor="middle" font-size="10" font-weight="700" fill="#475569">${p.label}</text>
+      <text x="${lx}" y="${ly + 11}" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">${formatINR(p.value)}</text>
+    </g>`;
+  }).join('');
+  return `<div class="d3 text-center"><svg viewBox="0 0 320 170" class="w-full max-w-[320px] mx-auto overflow-visible select-none">${walls}${tops}</svg><p aria-live="polite" class="d3-info text-xs font-bold text-slate-600">${HINT}</p></div>`;
+}
+setInterval(() => {
+  const box = document.getElementById('spin-donut');
+  if (!box || box.querySelector('.sel')) return;
+  spin += 0.015;
+  box.innerHTML = loginDonut();
+}, 50);
+const baseLoginScreen = renderLoginScreen;
+renderLoginScreen = () => edit(baseLoginScreen(), box => {
+  const card = box.querySelector('.iso-floor-slab');
+  if (!card) return;
+  [...card.children].forEach(c => c.className = 'sm:col-span-12 space-y-3');
+  card.lastElementChild.innerHTML = `<p class="text-xs font-bold text-slate-600">Sample monthly expenses, total ${formatINR(107500)}</p><div id="spin-donut">${loginDonut()}</div>`;
+});
+/* 6. Sharing types at registration */
+const shareBoxes = () => '<label class="block my-3 text-xs font-bold text-slate-700">Maximum sharing in the hostel *<input id="max-share" type="number" min="1" max="12" step="1" required placeholder="e.g., 7" class="block w-full mt-1 px-3.5 py-2.5 rounded-xl border border-slate-200"></label>';
+const adminForm = renderSuperAdminRegisterHostel;
+renderSuperAdminRegisterHostel = () => edit(adminForm(), box => box.querySelector('form [type=submit]')?.parentElement.insertAdjacentHTML('beforebegin', shareBoxes()));
+const publicForm = openPublicRegistrationFormModal;
+openPublicRegistrationFormModal = plan => {
+  publicForm(plan);
+  document.querySelector('#modal-root form [type=submit]').parentElement.insertAdjacentHTML('beforebegin', shareBoxes());
+};
+const withShares = submit => (e, ...rest) => {
+  const types = SHARES.slice(0, Number($v('max-share')));
+  if (!types.length) { e.preventDefault(); return showToast('Enter the maximum sharing, from 1 to 12.', 'error'); }
+  const last = state.hostels.at(-1);
+  submit(e, ...rest);
+  const h = state.hostels.at(-1);
+  if (h && h !== last) { h.sharingTypes = types; saveState(); }
+};
+submitNewHostelRegistration = withShares(submitNewHostelRegistration);
+submitPublicRegistration = withShares(submitPublicRegistration);
+/* 7. Prices during room setup */
+const baseOnboarding = renderFirstTimeOnboarding;
+renderFirstTimeOnboarding = hostel => {
+  const d = state.wizardDraft;
+  if (!d || d.hostelId !== hostel.id || d.step !== 'rooms') return baseOnboarding(hostel);
+  const types = hostel.sharingTypes || SHARES.slice(0, 6), max = Math.max(...types);
+  d.rooms.forEach(rm => {
+    rm.capacity = Math.min(Number(rm.capacity), max);
+    if (!rm.seen && d.prices?.[rm.capacity] > 0) rm.rentPerPerson = d.prices[rm.capacity];
+    rm.seen = true;
+  });
+  return edit(baseOnboarding(hostel), box => {
+    box.querySelectorAll(`select[onchange*="'capacity'"]`).forEach(sel => {
+      const cap = d.rooms[sel.getAttribute('onchange').match(/\((\d+)/)[1]].capacity;
+      sel.innerHTML = types.map(n => `<option value="${n}" ${n === cap ? 'selected' : ''}>${n} Sharing (${n} Beds)</option>`).join('');
+    });
+    box.querySelector('.space-y-6')?.insertAdjacentHTML('beforebegin', `<div class="card-3d rounded-3xl p-6 mb-6 space-y-3"><h3 class="font-extrabold">Price for each sharing (₹ per person per month)</h3><p class="text-xs text-slate-500">Each price fills every room of that size.</p>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">${types.map(n => `<label class="text-xs font-bold">${n} sharing<input type="number" min="0" value="${d.prices?.[n] || ''}" onchange="setSetupPrice(${n}, this.value)" class="block w-full mt-1 px-3 py-2 rounded-xl border"></label>`).join('')}</div></div>`);
+  });
+};
+function setSetupPrice(n, value) {
+  const d = state.wizardDraft, price = Number(value);
+  d.prices = { ...d.prices, [n]: price };
+  d.rooms.forEach((rm, idx) => {
+    if (Number(rm.capacity) !== n || !(price > 0)) return;
+    rm.rentPerPerson = price;
+    const input = document.querySelector(`input[onchange^="updateWizardRoom(${idx}, 'rentPerPerson'"]`);
+    if (input) input.value = price;
+  });
+  saveState();
+}
+const baseWizardUpdate = updateWizardRoom;
+updateWizardRoom = (idx, field, val) => {
+  const price = state.wizardDraft?.prices?.[val];
+  if (field === 'capacity' && price > 0) state.wizardDraft.rooms[idx].rentPerPerson = price;
+  baseWizardUpdate(idx, field, val);
+};
+const baseComplete = completeInitialRoomSetup;
+completeInitialRoomSetup = (...args) => {
+  const h = getActiveHostel();
+  const prices = Object.fromEntries(Object.entries(state.wizardDraft?.prices || {}).filter(([, v]) => v > 0));
+  baseComplete(...args);
+  if (h.setupCompleted && Object.keys(prices).length) { h.sharingPrices = prices; saveState(); }
+};
+/* 8. Match amount and payee, with support fallback */
+function matchesPayment(text, due) {
+  const flat = t => t.toLowerCase().replace(/[^a-z0-9]/g, '');
+  // OCR often reads the rupee sign as a leading 2 or 7
+  const amounts = (text.match(/\d[\d,]*(\.\d{1,2})?/g) || []).flatMap(t => {
+    const n = t.replace(/,/g, '');
+    return /^[27]/.test(n) ? [Number(n), Number(n.slice(1))] : [Number(n)];
+  });
+  const upi = getUpi(), body = flat(text);
+  const words = (upi.payeeName || '').split(/\s+/).map(flat).filter(w => w.length > 2);
+  const named = (words.length > 0 && words.every(w => body.includes(w))) || body.includes(flat(upi.vpa));
+  return amounts.includes(due) && named;
+}
+function openSupport(id, mismatch) {
+  const d = pop(`<h3 class="font-extrabold">${mismatch ? 'Details from the screenshot are not matching' : 'Contact support'}</h3>
+    <p class="text-xs">Need any help? Contact support:<br><a class="font-bold underline" href="tel:9494674405">9494674405</a> or <a class="font-bold underline" href="tel:8499024044">8499024044</a></p>
+    <label class="block text-xs font-bold text-left">Upload your screenshot for a manual check<input data-f type="file" accept="image/*" class="block mt-1"></label>
+    <p data-m class="text-xs font-bold text-rose-700"></p><button type="button" data-ok class="w-full ${BTN}">Confirm screenshot</button>`);
+  const ok = d.querySelector('[data-ok]'), msg = d.querySelector('[data-m]');
+  ok.onclick = async () => {
+    const file = d.querySelector('[data-f]').files[0];
+    if (!file) return msg.textContent = 'Choose your screenshot first.';
+    ok.disabled = true; msg.textContent = 'Uploading…';
+    let img;
+    try { img = await shrink(file); } catch { ok.disabled = false; return msg.textContent = 'Invalid file. Please upload the correct one.'; }
+    const utr = await readUtr(file);
+    if (!d.isConnected) return;
+    const h = findHostel(id), first = h.paymentDue || h.status === 'Payment Pending';
+    if (utr && state.hostels.some(x => x !== h && (x.payments || []).some(p => p.ref === utr))) { ok.disabled = false; return msg.textContent = 'This transaction ID has already been used.'; }
+    h.payments = (h.payments || []).filter(p => !(p.needsCheck && p.status === 'Awaiting Confirm'));
+    h.payments.unshift({ ref: utr || 'SUPPORT-' + Date.now().toString().slice(-8), date: todayStr(), amount: first ? payable(h) : Number(h.planAmount), type: first ? 'Registration' : 'Renewal', status: 'Awaiting Confirm', screenshot: img, needsCheck: true });
+    const unpaid = h.status === 'Payment Pending';
+    if (unpaid) h.status = 'Waitlist';
+    state.adminNotifications.unshift({ id: 'ADM-N-' + Date.now(), hostelId: h.id, type: 'waitlist', time: nowStr(), read: false, message: `Support check needed: ${esc(h.name)} uploaded a payment screenshot.` });
+    saveState(); d.remove(); closeModal();
+    if (unpaid) openWaitlistConfirmationModal(h.name, h.owner.name, h.planAmount);
+    else render();
+    showToast('Screenshot sent to support for confirmation.');
+  };
+}
+const basePayModal = openPaymentModal;
+openPaymentModal = id => {
+  basePayModal(id);
+  shotOk = false;
+  const p = findHostel(id).payments?.[0], card = document.querySelector('#modal-root .card-3d');
+  const waiting = p?.needsCheck && p.status === 'Awaiting Confirm' ? '<p class="text-xs font-bold text-amber-700 text-center">Your screenshot is with support, waiting for confirmation.</p>' : '';
+  card.insertAdjacentHTML('beforeend', `${waiting}<button type="button" onclick="openSupport('${id}')" class="w-full text-xs font-extrabold text-indigo-600 underline">Need help? Contact support</button>`);
+};
+const checkedSubmit = submitPayment;
+submitPayment = (e, id) => {
+  if ($v('pay-ref') && !shotOk) { e.preventDefault(); return openSupport(id, true); }
+  checkedSubmit(e, id);
+};
+/* 9. Admin hostel cards with screenshot upload */
+const tableView = renderHostelsTableCard;
+renderHostelsTableCard = () => edit(tableView(), box => {
+  const table = box.querySelector('table');
+  if (!table) return;
+  const heads = [...table.querySelectorAll('thead th')].map(th => th.textContent.trim());
+  const list = state.hostels.filter(h => h.status !== 'Payment Pending');
+  const grid = document.createElement('div');
+  grid.className = 'grid gap-4 p-4 md:grid-cols-2 2xl:grid-cols-3';
+  grid.innerHTML = [...table.querySelectorAll('tbody tr')].map((tr, i) => {
+    const h = list[i];
+    tr.cells[0].querySelector('div.font-mono')?.remove(); // the reference has its own row
+    const cells = [...tr.cells].map(td => td.innerHTML);
+    const rows = cells.slice(1, -1).map((html, c) => `<div class="border-t border-slate-100 pt-2"><div class="text-[11px] font-bold text-slate-400 mb-1">${heads[c + 1]}</div>${html}</div>`).join('');
+    return `<article class="rounded-2xl bg-white border border-slate-200 border-b-4 shadow-lg p-4 flex flex-col gap-3 text-xs">
+      <div class="flex flex-wrap items-start justify-between gap-2"><div class="min-w-0">${cells[0]}</div>
+      <button type="button" onclick="adminUpload('${h.id}')" class="${BTN}">${h.payments?.[0]?.screenshot ? 'Replace screenshot' : 'Upload screenshot'}</button></div>
+      ${rows}<div class="flex flex-wrap gap-2 mt-auto pt-3 border-t border-slate-100">${cells.at(-1)}</div></article>`;
+  }).join('');
+  table.replaceWith(grid);
+});
+function adminUpload(id) {
+  const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*' });
+  const invalid = () => showToast('Invalid file. Please upload the correct one.', 'error');
+  input.onchange = async () => {
+    const file = input.files[0];
+    if (!file) return;
+    showToast('Reading screenshot…', 'info');
+    let img;
+    try { img = await shrink(file); } catch { return invalid(); }
+    const utr = await readUtr(file);
+    if (utr === null) return showToast('Could not load the reader. Check your internet.', 'error');
+    if (!utr) return invalid();
+    const h = findHostel(id);
+    if (state.hostels.some(x => x !== h && (x.payments || []).some(p => p.ref === utr))) return showToast('This transaction ID has already been used.', 'error');
+    const old = (h.payments || []).find(p => p.ref === utr);
+    if (old) old.screenshot = img;
+    else {
+      const first = !(h.payments || []).some(p => ['Confirmed', 'Verified', 'Auto-Activated'].includes(p.status));
+      h.payments = (h.payments || []).filter(p => p.status !== 'Awaiting Confirm');
+      h.payments.unshift({ ref: utr, date: todayStr(), amount: first ? payable(h) : Number(h.planAmount), type: first ? 'Registration' : 'Renewal', status: 'Awaiting Confirm', screenshot: img });
+    }
+    saveState(); render();
+    if (h.payments[0].status === 'Awaiting Confirm') reviewPayment(id, h.status === 'Waitlist' ? baseApprove : undefined);
+  };
+  input.click();
+}
+render();
+</script>
 </body>
 </html>
