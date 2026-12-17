@@ -6,6 +6,7 @@
   <title>Home Away Home — Smart 3D Hostel & Financial Platform</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     * { font-family: 'Plus Jakarta Sans', sans-serif; }
@@ -743,6 +744,8 @@
       const identifier = document.getElementById('login-id').value.trim();
       const password = document.getElementById('login-pass').value;
 
+      runSubscriptionChecks();
+
       const sa = state.superAdmins.find(a => a.email.toLowerCase() === identifier.toLowerCase() && a.password === password);
       if (sa) {
         state.currentUser = { role: 'super_admin', userId: sa.id, hostelId: null, name: sa.name, email: sa.email };
@@ -761,8 +764,12 @@
             o.email.toLowerCase() === identifier.toLowerCase()) &&
           o.password === password
         ) {
+          if (h.status === 'Payment Pending' || h.status === 'Expired') {
+            openPaymentModal(h.id);
+            return;
+          }
           if (h.status === 'Waitlist') {
-            openWaitlistConfirmationModal(h.name, h.owner.name, h.planAmount);
+            openPendingModal(h.id);
             return;
           }
           if (h.status === 'Rejected') {
@@ -778,6 +785,9 @@
           saveState();
           showToast(`Logged into ${h.name}`);
           render();
+          if (h.subscriptionEnd && daysLeft(h) <= 5) {
+            showToast(`Your subscription expires on ${fmtDate(h.subscriptionEnd)}. Please renew.`, 'warning');
+          }
 
           if (h.setupCompleted && !o.mustChangePassword) {
             setTimeout(() => detectAndSendUnpaidWhatsAppReminders(h, false), 600);
@@ -791,6 +801,10 @@
         if (stf) {
           if (!stf.active) {
             showToast('Your staff account has been deactivated by the Hostel Owner.', 'error');
+            return;
+          }
+          if (h.status === 'Expired') {
+            showToast('This hostel subscription has expired. Please ask the hostel owner to renew.', 'error');
             return;
           }
           state.currentUser = { role: 'staff', userId: stf.id, hostelId: h.id, name: stf.name, email: stf.username };
@@ -877,8 +891,7 @@
 
       state.superAdmins.forEach(sa => {
         if (sa.email.toLowerCase() === id.toLowerCase()) {
-          sa.password = newPass;
-          updated = true;
+          // Internal team passwords are managed by the main admin only (protects UPI settings)
         }
       });
 
@@ -1080,6 +1093,13 @@
         return;
       }
 
+      const dup = findRegistration(phone, email);
+      if (dup) {
+        openPendingModal(dup.id);
+        return;
+      }
+      const oldRejected = takeRejected(phone, email);
+
       const username = 'owner_' + ownerName.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) + Math.floor(10 + Math.random() * 90);
       const hostelId = `HAH-WL-2026-0${state.hostels.length + 1}`;
 
@@ -1095,7 +1115,7 @@
         planAmount: Number(planAmount),
         upgradedMidMonth: false,
         proratedUpgradeFee: 0,
-        status: 'Waitlist',
+        status: 'Payment Pending',
         setupCompleted: false,
         createdAt: new Date().toISOString().slice(0, 10),
         owner: {
@@ -1113,18 +1133,13 @@
         }
       });
 
-      state.adminNotifications.unshift({
-        id: 'ADM-N-' + Date.now(),
-        hostelId,
-        type: 'waitlist',
-        message: `New waitlist request: ${hostelName} by ${ownerName} (${maskPhone(phone)}) — ₹${Number(planAmount).toLocaleString('en-IN')} Plan.`,
-        time: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
-        read: false
-      });
-
+      const added = state.hostels[state.hostels.length - 1];
+      if (oldRejected) {
+        added.id = oldRejected.id;
+        added.payments = oldRejected.payments || [];
+      }
       saveState();
-      showToast(`Waitlist request submitted! Internal admin team has been notified to confirm ${hostelName}.`, 'info');
-      openWaitlistConfirmationModal(hostelName, ownerName, planAmount);
+      openPaymentModal(added.id);
     }
 
     function openWaitlistConfirmationModal(hostelName, ownerName, planAmount) {
@@ -1794,6 +1809,7 @@
           { id: 'register-hostel', label: 'Register Hostel', icon: 'building-2' },
           { id: 'all-hostels', label: 'All Hostels & Waitlist', icon: 'server' }
         ];
+        if (isMainAdmin()) navItems.push({ id: 'admin-settings', label: 'UPI & Team', icon: 'qr-code' });
       } else if (user.role === 'owner') {
         navItems = [
           { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
@@ -1918,6 +1934,7 @@
             </header>
 
             <main class="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">
+              ${renderRenewBanner()}
               ${renderActiveModule()}
             </main>
           </div>
@@ -1941,6 +1958,7 @@
       const tab = state.activeTab;
 
       if (role === 'super_admin') {
+        if (tab === 'admin-settings' && isMainAdmin()) return renderAdminSettings();
         if (tab === 'register-hostel') return renderSuperAdminRegisterHostel();
         if (tab === 'all-hostels') return renderSuperAdminAllHostels();
         return renderSuperAdminDashboard();
@@ -2039,6 +2057,7 @@
       const h = state.hostels.find(x => x.id === hostelId);
       if (!h) return;
       h.status = h.setupCompleted ? 'Active' : 'Pending Initial Setup';
+      startSubscription(h);
       saveState();
       showToast(`Confirmed ${h.name}! Owner (${h.owner.name}) can now log in and complete room setup.`, 'success');
       render();
@@ -2048,16 +2067,17 @@
       const h = state.hostels.find(x => x.id === hostelId);
       if (!h) return;
       h.status = 'Rejected';
+      (h.payments || []).forEach(p => { if (p.status === 'Awaiting Confirm') p.status = 'Rejected'; });
       saveState();
       showToast(`Marked ${h.name} waitlist request as Rejected.`, 'warning');
       render();
     }
 
     function renderSuperAdminDashboard() {
-      const total = state.hostels.length;
+      const total = state.hostels.filter(h => h.status !== 'Payment Pending').length;
       const active = state.hostels.filter(h => h.status === 'Active').length;
       const waitlistCount = state.hostels.filter(h => h.status === 'Waitlist').length;
-      const proCount = state.hostels.filter(h => Number(h.planAmount) === 9000).length;
+      const proCount = state.hostels.filter(h => Number(h.planAmount) === 9000 && h.status !== 'Payment Pending').length;
 
       return `
         <div class="space-y-6">
@@ -2208,6 +2228,10 @@
     function toggleHostelStatus(hostelId) {
       const h = state.hostels.find(x => x.id === hostelId);
       if (!h) return;
+      if (h.status === 'Expired') {
+        showToast('Subscription expired. It reactivates when the owner pays.', 'warning');
+        return;
+      }
       h.status = h.status === 'Active' ? 'Suspended' : (h.setupCompleted ? 'Active' : 'Pending Initial Setup');
       saveState();
       showToast(`${h.name} status updated to ${h.status}.`);
@@ -2385,6 +2409,11 @@
       const mobile = document.getElementById('reg-mobile').value.trim();
       const email = document.getElementById('reg-email').value.trim();
       const username = document.getElementById('reg-username').value.trim();
+
+      if (findRegistration(mobile, email)) {
+        showToast('A hostel is already registered with this mobile number or email.', 'error');
+        return;
+      }
 
       const tempPass = 'Temp@' + Math.floor(1000 + Math.random() * 9000);
       const hostelId = `HAH-${city.slice(0, 3).toUpperCase()}-2026-0${state.hostels.length + 1}`;
@@ -4243,10 +4272,354 @@
     }
 
     // =========================================================================
+    // ADDED FEATURES: UPI PAYMENT, 1-YEAR SUBSCRIPTION, ADMIN UPI & TEAM
+    // =========================================================================
+    // Put your real UPI ID here so it works on every device (or set it in Admin → UPI & Team)
+    const DEFAULT_UPI = { vpa: '', payeeName: 'Home Away Home' };
+    const FIELD = 'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-600';
+    const CALL_BUTTONS = `<div class="flex gap-2 justify-center">
+      <a href="tel:9494674405" class="btn-3d-emerald px-4 py-2.5 rounded-xl text-white text-xs font-extrabold">Call 9494674405</a>
+      <a href="tel:8499024044" class="btn-3d px-4 py-2.5 rounded-xl text-white text-xs font-extrabold">Call 8499024044</a></div>`;
+
+    const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+    const getUpi = () => state.upi || DEFAULT_UPI;
+    const findHostel = id => state.hostels.find(h => h.id === id);
+    const todayStr = () => new Date().toLocaleDateString('en-CA');
+    const nowStr = () => new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+    const daysLeft = h => Math.round((Date.parse(h.subscriptionEnd) - Date.parse(todayStr())) / 86400000);
+    const fmtDate = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+
+    function addOneYear(d) {
+      const [y, m, day] = d.split('-').map(Number);
+      const dt = new Date(Date.UTC(y + 1, m - 1, day));
+      if (dt.getUTCMonth() !== m - 1) dt.setUTCDate(0); // 29 Feb → 28 Feb
+      return dt.toISOString().slice(0, 10);
+    }
+
+    const sameOwner = (h, phone, email) => h.owner.mobile === phone || h.owner.email.toLowerCase() === email.toLowerCase();
+    const findRegistration = (phone, email) => state.hostels.find(h => h.status !== 'Rejected' && sameOwner(h, phone, email));
+
+    // A rejected applicant may apply again: the old record is replaced, its payment history is kept
+    function takeRejected(phone, email) {
+      const i = state.hostels.findIndex(h => h.status === 'Rejected' && sameOwner(h, phone, email));
+      return i < 0 ? null : state.hostels.splice(i, 1)[0];
+    }
+
+    function isMainAdmin() {
+      const u = state.currentUser;
+      if (!u || u.role !== 'super_admin') return false;
+      const a = state.superAdmins.find(x => x.id === u.userId);
+      return !!a && !a.isSub;
+    }
+
+    function pushAlert(h, message) {
+      const base = { hostelId: h.id, time: nowStr(), read: false };
+      const uid = Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+      state.adminNotifications.unshift({ ...base, id: 'ADM-N-' + uid, type: 'subscription', message: `${esc(h.name)}: ${message}` });
+      state.ownerNotifications.unshift({ ...base, id: 'OWN-N-' + uid, message });
+    }
+
+    function startSubscription(h) {
+      h.subscriptionStart = todayStr();
+      h.subscriptionEnd = addOneYear(h.subscriptionStart);
+      (h.payments || []).forEach(p => {
+        if (p.status !== 'Awaiting Confirm') return;
+        Object.assign(p, { status: 'Confirmed', periodStart: h.subscriptionStart, periodEnd: h.subscriptionEnd });
+      });
+    }
+
+    // 5-day reminder and expiry
+    function runSubscriptionChecks() {
+      let changed = false;
+      state.hostels.forEach(h => {
+        if (['Payment Pending', 'Waitlist', 'Rejected'].includes(h.status)) return;
+        if (!h.subscriptionEnd) { // accounts that existed before this feature
+          h.subscriptionStart = h.createdAt;
+          h.subscriptionEnd = addOneYear(h.createdAt);
+          changed = true;
+        }
+        const d = daysLeft(h);
+        if (d <= 0 && (h.status === 'Active' || h.status === 'Pending Initial Setup')) {
+          h.status = 'Expired';
+          pushAlert(h, `Subscription expired on ${fmtDate(h.subscriptionEnd)}. Login is inactive until renewal payment.`);
+          changed = true;
+        } else if (d > 0 && d <= 5 && h.expiryNoticeFor !== h.subscriptionEnd) {
+          h.expiryNoticeFor = h.subscriptionEnd;
+          pushAlert(h, `Subscription expires on ${fmtDate(h.subscriptionEnd)} (${d} day(s) left). Please renew.`);
+          changed = true;
+        }
+      });
+      if (changed) saveState();
+    }
+
+    function showModal(inner, width = 'max-w-md') {
+      document.getElementById('modal-root').innerHTML = `
+        <div class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex p-4 overflow-y-auto">
+          <div class="card-3d rounded-3xl ${width} w-full p-6 relative m-auto space-y-4" style="transform:none">
+            <button type="button" onclick="closeModal(); render();" aria-label="Close" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+            ${inner}
+          </div>
+        </div>`;
+      lucide.createIcons();
+    }
+
+    function openPendingModal(hostelId) {
+      const h = findHostel(hostelId);
+      const unpaid = h.status === 'Payment Pending';
+      const pending = unpaid || h.status === 'Waitlist';
+      showModal(`
+        <div class="text-center space-y-3">
+          <h3 class="text-xl font-extrabold text-slate-900">${pending ? 'Your registration is pending' : 'You are already registered'}</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">${
+            unpaid ? 'Complete the payment to send your request to our team. If you want a fast registration, contact us.'
+            : pending ? 'Your payment reference is with our team for confirmation. If you want a fast registration, contact us.'
+            : 'An account already exists with this mobile number or email. Please sign in, or contact us for help.'}</p>
+          ${unpaid ? `<button type="button" onclick="openPaymentModal('${h.id}')" class="btn-3d-amber w-full py-3 rounded-xl text-white text-xs font-extrabold">Pay now</button>` : ''}
+          ${CALL_BUTTONS}
+        </div>`);
+    }
+
+    function upiQr(link) {
+      if (typeof qrcode !== 'function') return '<p class="text-xs text-rose-600 font-bold">QR could not load. Pay to the UPI ID below.</p>';
+      const qr = qrcode(0, 'M');
+      qr.addData(link);
+      qr.make();
+      const src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(qr.createSvgTag({ cellSize: 6, margin: 24 }));
+      return `<img src="${src}" alt="UPI payment QR code" class="w-52 h-52 mx-auto bg-white rounded-xl border border-slate-200" />`;
+    }
+
+    function openPaymentModal(hostelId) {
+      const h = findHostel(hostelId);
+      const renew = h.status !== 'Payment Pending';
+      const amount = Number(h.planAmount);
+      const upi = getUpi();
+      const title = renew ? (h.status === 'Expired' ? 'Your subscription has expired' : 'Renew your subscription') : 'Pay to send your registration';
+      const link = `upi://pay?pa=${upi.vpa}&pn=${encodeURIComponent(upi.payeeName)}&am=${amount}.00&cu=INR&tn=${encodeURIComponent(h.id)}`;
+      showModal(`
+        <div class="text-center space-y-1">
+          <h3 class="text-xl font-extrabold text-slate-900">${title}</h3>
+          <p class="text-xs text-slate-600">${esc(h.name)}: <strong>${formatINR(amount)}</strong> for 1 year${renew ? `. ${h.status === 'Expired' ? 'Expired' : 'Expires'} on ${fmtDate(h.subscriptionEnd)}` : ''}</p>
+        </div>
+        ${upi.vpa ? `
+          ${upiQr(link)}
+          <p class="text-center text-xs font-bold text-slate-700 break-all">${esc(upi.payeeName)} (${esc(upi.vpa)})</p>
+          <a href="${link}" class="block text-center text-xs font-extrabold text-indigo-600 hover:underline">Open UPI app on this phone</a>
+          <form onsubmit="submitPayment(event, '${h.id}')" class="space-y-3">
+            <label class="block text-xs font-bold text-slate-700">12-digit UPI reference ID (UTR) *
+              <input id="pay-ref" required inputmode="numeric" pattern="[0-9]{12}" maxlength="12" class="${FIELD} mt-1" /></label>
+            <label class="block text-xs font-bold text-slate-700">Date of payment *
+              <input id="pay-date" type="date" required value="${todayStr()}" max="${todayStr()}" class="${FIELD} mt-1" /></label>
+            <button type="submit" class="btn-3d-emerald w-full py-3 rounded-xl text-white text-xs font-extrabold">I have paid, submit</button>
+          </form>`
+        : `<p class="text-center text-xs font-bold text-amber-700">Online payment is not set up yet. Please contact us to pay.</p>${CALL_BUTTONS}`}
+      `);
+    }
+
+    function submitPayment(e, hostelId) {
+      e.preventDefault();
+      const h = findHostel(hostelId);
+      const ref = document.getElementById('pay-ref').value.trim();
+      const date = document.getElementById('pay-date').value;
+      if (!/^\d{12}$/.test(ref)) return showToast('Enter the 12-digit UPI reference ID.', 'error');
+      if (state.hostels.some(x => (x.payments || []).some(p => p.ref === ref))) {
+        return showToast('This reference ID has already been used.', 'error');
+      }
+      const renew = h.status !== 'Payment Pending';
+      const pay = { ref, date, amount: Number(h.planAmount), type: renew ? 'Renewal' : 'Registration', status: renew ? 'Auto-Activated' : 'Awaiting Confirm', submittedAt: nowStr() };
+      h.payments = h.payments || [];
+      h.payments.unshift(pay);
+
+      if (!renew) {
+        h.status = 'Waitlist';
+        state.adminNotifications.unshift({ id: 'ADM-N-' + Date.now(), hostelId: h.id, type: 'waitlist', time: nowStr(), read: false,
+          message: `Payment submitted: ${esc(h.name)} by ${esc(h.owner.name)}, ${formatINR(pay.amount)}, Ref ${ref}. Please verify and confirm.` });
+        saveState();
+        openWaitlistConfirmationModal(h.name, h.owner.name, h.planAmount);
+        return;
+      }
+
+      // Renewal: activates immediately. Early renewals keep the remaining days.
+      const early = daysLeft(h) > 0;
+      pay.prevEnd = h.subscriptionEnd;
+      pay.periodStart = early ? h.subscriptionEnd : todayStr();
+      pay.periodEnd = addOneYear(pay.periodStart);
+      if (!early) h.subscriptionStart = pay.periodStart;
+      h.subscriptionEnd = pay.periodEnd;
+      if (h.status === 'Expired') h.status = h.setupCompleted ? 'Active' : 'Pending Initial Setup';
+      pushAlert(h, `Renewal payment ${formatINR(pay.amount)}, Ref ${ref}. Login active until ${fmtDate(h.subscriptionEnd)}.`);
+      saveState();
+      closeModal();
+      render();
+      showToast(`Payment recorded. Your login is active until ${fmtDate(h.subscriptionEnd)}.`);
+    }
+
+    function renderRenewBanner() {
+      const h = getActiveHostel();
+      if (!h || state.currentUser.role !== 'owner' || !h.subscriptionEnd || daysLeft(h) > 5) return '';
+      return `<div class="mb-5 p-4 rounded-2xl bg-amber-50 border border-amber-300 flex flex-wrap items-center justify-between gap-3">
+        <span class="text-xs font-extrabold text-amber-900">Your subscription expires on ${fmtDate(h.subscriptionEnd)} (${daysLeft(h)} day(s) left).</span>
+        <button type="button" onclick="openPaymentModal('${h.id}')" class="btn-3d-amber px-4 py-2 rounded-xl text-white text-xs font-extrabold">Renew now</button></div>`;
+    }
+
+    // ---- Admin: reference ID column + clickable hostel name ----
+    const originalHostelsTable = renderHostelsTableCard;
+    renderHostelsTableCard = function () {
+      const box = document.createElement('div');
+      box.innerHTML = originalHostelsTable();
+      box.querySelector('thead tr').children[3].insertAdjacentHTML('beforebegin', '<th class="py-3.5 px-5">Payment Ref ID</th>');
+      box.querySelectorAll('tbody tr').forEach((tr, i) => {
+        const h = state.hostels[i];
+        if (h.status === 'Payment Pending') return tr.remove(); // admin sees it only after payment
+        const name = tr.cells[0].firstElementChild;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'font-extrabold text-left underline decoration-indigo-300 hover:text-indigo-700';
+        btn.setAttribute('onclick', `openHostelPayments('${h.id}')`);
+        btn.append(...name.childNodes);
+        name.append(btn);
+        const p = (h.payments || [])[0];
+        tr.cells[3].insertAdjacentHTML('beforebegin', `<td class="py-4 px-5">${p
+          ? `<div class="font-mono font-bold text-slate-800">${p.ref}</div><div class="text-[11px] text-slate-500">${fmtDate(p.date)}</div>`
+          : '<span class="text-slate-400">—</span>'}</td>`);
+        if (h.subscriptionEnd) tr.cells[4].insertAdjacentHTML('beforeend', `<div class="mt-1 text-[10px] font-bold text-slate-500 whitespace-nowrap">Expires ${fmtDate(h.subscriptionEnd)}</div>`);
+      });
+      return box.innerHTML;
+    };
+
+    function openHostelPayments(hostelId) {
+      const h = findHostel(hostelId);
+      const list = h.payments || [];
+      const wa = h.subscriptionEnd && `https://wa.me/91${encodeURIComponent(h.owner.mobile)}?text=${encodeURIComponent(
+        `Home Away Home: the subscription for ${h.name} expires on ${fmtDate(h.subscriptionEnd)}. Please renew (${formatINR(h.planAmount)}) to keep your login active.`)}`;
+      showModal(`
+        <div>
+          <h3 class="text-xl font-extrabold text-slate-900 pr-8">${esc(h.name)}</h3>
+          <p class="text-xs text-slate-500">${esc(h.owner.name)}, ${formatINR(h.planAmount)} plan, ${h.status}</p>
+          <p class="text-xs font-bold text-slate-700 mt-1">Active from ${fmtDate(h.subscriptionStart)} to ${fmtDate(h.subscriptionEnd)}${h.subscriptionEnd ? ` (${Math.max(0, daysLeft(h))} days left)` : ''}</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead><tr class="bg-slate-50 text-slate-500"><th class="p-2">Paid on</th><th class="p-2">Reference ID</th><th class="p-2">Amount</th><th class="p-2">Type / status</th></tr></thead>
+            <tbody class="divide-y divide-slate-100">${list.length ? list.map(p => `
+              <tr><td class="p-2 whitespace-nowrap">${fmtDate(p.date)}</td><td class="p-2 font-mono font-bold">${p.ref}</td><td class="p-2">${formatINR(p.amount)}</td>
+                <td class="p-2">${p.type}: <strong>${p.status}</strong>${p.status === 'Auto-Activated' ? `
+                  <div class="flex gap-2 mt-1">
+                    <button type="button" onclick="reviewRenewal('${h.id}','${p.ref}',true)" class="font-extrabold text-emerald-700">Verify</button>
+                    ${p.periodEnd === h.subscriptionEnd ? `<button type="button" onclick="reviewRenewal('${h.id}','${p.ref}',false)" class="font-extrabold text-rose-700">Revoke</button>` : ''}
+                  </div>` : ''}</td></tr>`).join('')
+              : '<tr><td colspan="4" class="p-4 text-center text-slate-400 font-bold">No payments recorded yet.</td></tr>'}</tbody>
+          </table>
+        </div>
+        ${wa ? `<a href="${wa}" target="_blank" rel="noopener" class="block text-center btn-3d-emerald py-2.5 rounded-xl text-white text-xs font-extrabold">Send renewal reminder on WhatsApp</a>` : ''}
+        ${isMainAdmin() && h.subscriptionEnd ? `
+          <form onsubmit="saveExpiryDate(event,'${h.id}')" class="flex items-end gap-2">
+            <label class="flex-1 text-[11px] font-bold text-slate-600">Correct the expiry date
+              <input id="exp-date" type="date" required value="${h.subscriptionEnd}" class="${FIELD} mt-1" /></label>
+            <button type="submit" class="px-4 py-2.5 rounded-xl border border-slate-300 text-xs font-bold">Save date</button>
+          </form>` : ''}
+      `, 'max-w-2xl');
+    }
+
+    function reviewRenewal(hostelId, ref, ok) {
+      const h = findHostel(hostelId);
+      const p = h.payments.find(x => x.ref === ref);
+      p.status = ok ? 'Verified' : 'Revoked';
+      if (!ok) {
+        h.subscriptionEnd = p.prevEnd;
+        pushAlert(h, `Renewal Ref ${ref} could not be verified and was revoked. Please contact us.`);
+      }
+      saveState();
+      render();
+      openHostelPayments(hostelId);
+    }
+
+    function saveExpiryDate(e, hostelId) {
+      e.preventDefault();
+      if (!isMainAdmin()) return;
+      const h = findHostel(hostelId);
+      h.subscriptionEnd = document.getElementById('exp-date').value;
+      if (h.status === 'Expired' && daysLeft(h) > 0) h.status = h.setupCompleted ? 'Active' : 'Pending Initial Setup';
+      saveState();
+      render();
+      openHostelPayments(hostelId);
+      showToast('Expiry date updated.');
+    }
+
+    // ---- Main admin only: UPI details and internal team members ----
+    function renderAdminSettings() {
+      const upi = getUpi();
+      const subs = state.superAdmins.filter(a => a.isSub);
+      return `
+        <div class="max-w-4xl space-y-6">
+          <h1 class="text-2xl font-extrabold text-slate-900">UPI & Team</h1>
+          <div class="grid md:grid-cols-2 gap-5">
+            <form onsubmit="saveUpiDetails(event)" class="card-3d rounded-3xl p-6 space-y-3 self-start">
+              <h3 class="text-base font-extrabold text-slate-900">UPI payment details</h3>
+              <label class="block text-xs font-bold text-slate-700">UPI ID *
+                <input id="upi-vpa" required value="${esc(upi.vpa)}" placeholder="name@bank" class="${FIELD} mt-1" /></label>
+              <label class="block text-xs font-bold text-slate-700">Payee name *
+                <input id="upi-name" required value="${esc(upi.payeeName)}" class="${FIELD} mt-1" /></label>
+              <button type="submit" class="btn-3d w-full py-3 rounded-xl text-white text-xs font-extrabold">Save UPI details</button>
+            </form>
+            <form onsubmit="addSubMember(event)" class="card-3d rounded-3xl p-6 space-y-3">
+              <h3 class="text-base font-extrabold text-slate-900">Add internal team member</h3>
+              <input id="sub-name" required placeholder="Full name" class="${FIELD}" />
+              <input id="sub-email" type="email" required placeholder="Login email" class="${FIELD}" />
+              <input id="sub-pass" type="password" required minlength="6" placeholder="Password (min 6 characters)" class="${FIELD}" />
+              <button type="submit" class="btn-3d-emerald w-full py-3 rounded-xl text-white text-xs font-extrabold">Create member login</button>
+            </form>
+          </div>
+          <div class="card-3d rounded-3xl p-6 space-y-3">
+            <h3 class="text-base font-extrabold text-slate-900">Team members</h3>
+            ${subs.length ? subs.map(a => `
+              <div class="flex items-center justify-between gap-3 text-xs border-b border-slate-100 pb-2">
+                <span><strong>${esc(a.name)}</strong><br>${esc(a.email)}</span>
+                <button type="button" onclick="removeSubMember('${a.id}')" class="font-extrabold text-rose-700">Remove</button>
+              </div>`).join('') : '<p class="text-xs text-slate-500">No team members yet.</p>'}
+          </div>
+        </div>`;
+    }
+
+    function saveUpiDetails(e) {
+      e.preventDefault();
+      if (!isMainAdmin()) return;
+      const vpa = document.getElementById('upi-vpa').value.trim();
+      if (!/^[\w.\-]{2,}@[A-Za-z][\w.\-]+$/.test(vpa)) return showToast('Enter a valid UPI ID, like name@bank.', 'error');
+      state.upi = { vpa, payeeName: document.getElementById('upi-name').value.trim() };
+      saveState();
+      render();
+      showToast('UPI details saved.');
+    }
+
+    function addSubMember(e) {
+      e.preventDefault();
+      if (!isMainAdmin()) return;
+      const email = document.getElementById('sub-email').value.trim();
+      const taken = state.superAdmins.some(a => a.email.toLowerCase() === email.toLowerCase())
+        || state.hostels.some(h => h.owner.email.toLowerCase() === email.toLowerCase());
+      if (taken) return showToast('That email is already in use.', 'error');
+      state.superAdmins.push({ id: 'SA-' + Date.now(), name: esc(document.getElementById('sub-name').value.trim()), email, password: document.getElementById('sub-pass').value, isSub: true });
+      saveState();
+      render();
+      showToast('Team member login created.');
+    }
+
+    function removeSubMember(id) {
+      if (!isMainAdmin()) return;
+      state.superAdmins = state.superAdmins.filter(a => !(a.id === id && a.isSub));
+      saveState();
+      render();
+      showToast('Team member removed.');
+    }
+
+    // =========================================================================
     // ROOT RENDER LOOP
     // =========================================================================
     function render() {
       const root = document.getElementById('app');
+      runSubscriptionChecks();
+      const own = getActiveHostel();
+      if (own && own.status === 'Expired') state.currentUser = null;
       if (!state.currentUser) {
         root.innerHTML = renderLoginScreen();
       } else {
