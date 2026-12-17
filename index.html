@@ -123,9 +123,24 @@
     .donut-3d-slice { cursor: pointer; transition: filter 0.2s ease; }
     .donut-3d-slice:hover { filter: brightness(1.12); }
 
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #e2e8f0; }
-    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
+    @keyframes pulseBorder {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(79, 70, 229, 0); }
+    }
+    .form-highlight-pulse {
+      animation: pulseBorder 1.8s ease-in-out 2;
+    }
+
+    /* Hide scrollbars globally while preserving smooth scrolling */
+    * {
+      -ms-overflow-style: none;  /* IE and Edge */
+      scrollbar-width: none;     /* Firefox */
+    }
+    *::-webkit-scrollbar {
+      display: none;             /* Chrome, Safari, Opera */
+      width: 0;
+      height: 0;
+    }
 
     @media print {
       .no-print { display: none !important; }
@@ -138,7 +153,7 @@
   <div id="app"></div>
 
   <!-- Toast Container -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none"></div>
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
   <!-- Modal Container -->
   <div id="modal-root"></div>
@@ -147,7 +162,7 @@
     // =========================================================================
     // STATE & CORE DATA STORE
     // =========================================================================
-    const STORE_KEY = 'hah_3d_v7_staff_perms';
+    const STORE_KEY = 'hah_3d_v8_waitlist_kyc';
 
     const DEFAULT_STATE = {
       currentUser: null,
@@ -163,6 +178,18 @@
           name: 'Vikramaditya Rao (Internal Ops)',
           email: 'admin@homeawayhome.in',
           password: 'Admin@123'
+        }
+      ],
+
+      // Notifications for internal Super Admin team (e.g. Waitlist registrations)
+      adminNotifications: [
+        {
+          id: 'ADM-N-01',
+          hostelId: null,
+          type: 'system',
+          message: 'Welcome to Super Admin Control Center. New hostel waitlist registrations will appear here.',
+          time: '2026-12-17 09:00 AM',
+          read: true
         }
       ],
 
@@ -198,7 +225,7 @@
               username: 'warden_suresh',
               mobile: '9123456780',
               password: 'Staff@123',
-              permission: 'add_member', // 'view_vacant' | 'add_member'
+              permission: 'add_member',
               active: true
             },
             {
@@ -207,7 +234,7 @@
               username: 'desk_mahesh',
               mobile: '9123456799',
               password: 'Staff@123',
-              permission: 'view_vacant', // Just viewing vacant rooms
+              permission: 'view_vacant',
               active: true
             }
           ],
@@ -247,7 +274,6 @@
       ],
 
       rooms: [
-        // HAH-HYD-2026-01 Rooms
         { id: 'RM-101', hostelId: 'HAH-HYD-2026-01', floor: 1, roomNumber: '101', capacity: 3, rentPerPerson: 9000 },
         { id: 'RM-102', hostelId: 'HAH-HYD-2026-01', floor: 1, roomNumber: '102', capacity: 2, rentPerPerson: 11500 },
         { id: 'RM-103', hostelId: 'HAH-HYD-2026-01', floor: 1, roomNumber: '103', capacity: 4, rentPerPerson: 7500 },
@@ -255,7 +281,6 @@
         { id: 'RM-202', hostelId: 'HAH-HYD-2026-01', floor: 2, roomNumber: '202', capacity: 3, rentPerPerson: 9000 },
         { id: 'RM-203', hostelId: 'HAH-HYD-2026-01', floor: 2, roomNumber: '203', capacity: 1, rentPerPerson: 16000 },
 
-        // HAH-HYD-2026-02 Rooms
         { id: 'RM-B101', hostelId: 'HAH-HYD-2026-02', floor: 1, roomNumber: '101', capacity: 3, rentPerPerson: 8000 },
         { id: 'RM-B102', hostelId: 'HAH-HYD-2026-02', floor: 1, roomNumber: '102', capacity: 2, rentPerPerson: 10000 },
         { id: 'RM-B201', hostelId: 'HAH-HYD-2026-02', floor: 2, roomNumber: '201', capacity: 3, rentPerPerson: 8000 },
@@ -417,6 +442,15 @@
       wizardDraft: null
     };
 
+    // Temporary in-memory state for the Allocate Resident modal (photo + Aadhaar OTP)
+    let residentModalState = {
+      photoDataUrl: null,
+      photoName: null,
+      aadhaarFileName: null,
+      aadhaarOtpSent: false,
+      aadhaarVerified: false
+    };
+
     let state = loadState();
 
     function loadState() {
@@ -424,7 +458,15 @@
         const raw = localStorage.getItem(STORE_KEY);
         if (!raw) return structuredClone(DEFAULT_STATE);
         const parsed = JSON.parse(raw);
-        return { ...structuredClone(DEFAULT_STATE), ...parsed };
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          // Always return to the login page on page refresh while preserving saved data
+          currentUser: null,
+          activeTab: 'dashboard',
+          mobileMenuOpen: false,
+          wizardDraft: null
+        };
       } catch (e) {
         return structuredClone(DEFAULT_STATE);
       }
@@ -596,7 +638,7 @@
       const el = document.createElement('div');
       el.className = `pointer-events-auto flex items-start gap-3 p-4 rounded-2xl border-l-4 shadow-2xl transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.success}`;
       el.innerHTML = `
-        <i data-lucide="${icons[type] || 'bell'}" class="w-5 h-5 shrink-0 mt-0.5 text-emerald-400"></i>
+        <i data-lucide="${icons[type] || 'bell'}" class="w-5 h-5 shrink-0 mt-0.5 ${type === 'error' ? 'text-rose-400' : type === 'warning' ? 'text-amber-400' : 'text-emerald-400'}"></i>
         <div class="text-xs font-medium leading-relaxed">${message}</div>
       `;
       container.appendChild(el);
@@ -719,6 +761,14 @@
             o.email.toLowerCase() === identifier.toLowerCase()) &&
           o.password === password
         ) {
+          if (h.status === 'Waitlist') {
+            openWaitlistConfirmationModal(h.name, h.owner.name, h.planAmount);
+            return;
+          }
+          if (h.status === 'Rejected') {
+            showToast('Your registration request was not approved. Please call the Home Away Home team for details.', 'error');
+            return;
+          }
           if (h.status === 'Suspended' || h.status === 'Inactive') {
             showToast(`This hostel account is currently ${h.status}. Contact Home Away Home support.`, 'error');
             return;
@@ -765,8 +815,23 @@
       state.wizardDraft = null;
       state.mobileMenuOpen = false;
       saveState();
+      lockLoginHistory();
       render();
     }
+
+    // Prevent browser Back button from leaving the login page
+    function lockLoginHistory() {
+      try {
+        history.pushState({ page: 'login' }, '', location.href);
+      } catch (e) {}
+    }
+
+    window.addEventListener('popstate', function() {
+      if (!state.currentUser) {
+        lockLoginHistory();
+        render();
+      }
+    });
 
     function openForgotPasswordModal() {
       document.getElementById('modal-root').innerHTML = `
@@ -842,6 +907,268 @@
 
     function closeModal() {
       document.getElementById('modal-root').innerHTML = '';
+    }
+
+    // =========================================================================
+    // ENHANCEMENT 1: PUBLIC REGISTER LINK, PRICING POPUP & WAITLIST FLOW
+    // =========================================================================
+    function openPublicPricingModal() {
+      document.getElementById('modal-root').innerHTML = `
+        <div class="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div class="card-3d rounded-3xl max-w-3xl w-full p-6 sm:p-8 relative my-auto space-y-6">
+            <button type="button" onclick="closeModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <div class="text-center max-w-xl mx-auto">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-[11px] font-extrabold uppercase tracking-wider">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                <span>Step 1 of 2 — Choose Your Plan</span>
+              </span>
+              <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-3">Register Your Hostel</h2>
+              <p class="text-xs text-slate-500 mt-1">Select a plan below to create your owner login details and submit your hostel for quick verification.</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-5">
+              <!-- ₹6,000 Basic Plan -->
+              <div class="iso-floor-slab rounded-3xl p-6 flex flex-col justify-between space-y-5 border-2 border-white hover:border-indigo-400 transition">
+                <div>
+                  <div class="flex items-center justify-between">
+                    <span class="px-3 py-1 rounded-full bg-slate-200 text-slate-800 text-[11px] font-extrabold">Standard Tier</span>
+                  </div>
+                  <div class="mt-4 flex items-baseline gap-1">
+                    <span class="text-3xl font-extrabold text-slate-900">₹6,000</span>
+                    <span class="text-xs font-semibold text-slate-500">/ license</span>
+                  </div>
+                  <h3 class="text-base font-extrabold text-slate-900 mt-1">Basic Hostel Plan</h3>
+                  <ul class="mt-4 space-y-2 text-xs text-slate-600">
+                    <li class="flex items-start gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-600 shrink-0"></i><span>Initial Floor & Room Setup Wizard</span></li>
+                    <li class="flex items-start gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-600 shrink-0"></i><span>Resident Allocation, KYC & Vacant Settlement</span></li>
+                    <li class="flex items-start gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-600 shrink-0"></i><span>Staff Logins with Role Permissions</span></li>
+                    <li class="flex items-start gap-2 text-rose-600 font-semibold"><i data-lucide="x" class="w-4 h-4 shrink-0"></i><span>Profit & Loss Page Locked (Upgradeable)</span></li>
+                    <li class="flex items-start gap-2 text-rose-600 font-semibold"><i data-lucide="x" class="w-4 h-4 shrink-0"></i><span>No Expense Analytics / Screenshot Archive</span></li>
+                  </ul>
+                </div>
+                <button type="button" onclick="openPublicRegistrationFormModal(6000)" class="btn-3d w-full py-3 rounded-2xl text-white text-xs font-extrabold">
+                  Select ₹6,000 Basic Plan →
+                </button>
+              </div>
+
+              <!-- ₹9,000 Pro Plan -->
+              <div class="iso-floor-slab rounded-3xl p-6 flex flex-col justify-between space-y-5 border-2 border-indigo-500 bg-gradient-to-b from-indigo-50/70 to-white">
+                <div>
+                  <div class="flex items-center justify-between">
+                    <span class="px-3 py-1 rounded-full bg-indigo-600 text-white text-[11px] font-extrabold">Most Popular</span>
+                  </div>
+                  <div class="mt-4 flex items-baseline gap-1">
+                    <span class="text-3xl font-extrabold text-indigo-700">₹9,000</span>
+                    <span class="text-xs font-semibold text-slate-500">/ license</span>
+                  </div>
+                  <h3 class="text-base font-extrabold text-slate-900 mt-1">Pro Unlimited Plan</h3>
+                  <ul class="mt-4 space-y-2 text-xs text-slate-700">
+                    <li class="flex items-start gap-2"><i data-lucide="check" class="w-4 h-4 text-emerald-600 shrink-0"></i><span>Everything in ₹6,000 Basic Plan</span></li>
+                    <li class="flex items-start gap-2 font-bold text-slate-900"><i data-lucide="check" class="w-4 h-4 text-indigo-600 shrink-0"></i><span>Full Profit & Loss + Expense Analytics</span></li>
+                    <li class="flex items-start gap-2 font-bold text-slate-900"><i data-lucide="check" class="w-4 h-4 text-indigo-600 shrink-0"></i><span>3D Expense Donut & Receipt Screenshot Viewer</span></li>
+                    <li class="flex items-start gap-2 font-bold text-slate-900"><i data-lucide="check" class="w-4 h-4 text-indigo-600 shrink-0"></i><span>Automatic Unpaid Rent WhatsApp Reminders</span></li>
+                  </ul>
+                </div>
+                <button type="button" onclick="openPublicRegistrationFormModal(9000)" class="btn-3d-emerald w-full py-3 rounded-2xl text-white text-xs font-extrabold">
+                  Select ₹9,000 Pro Plan →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function openPublicRegistrationFormModal(planAmount) {
+      const isPro = Number(planAmount) === 9000;
+      document.getElementById('modal-root').innerHTML = `
+        <div class="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div class="card-3d rounded-3xl max-w-lg w-full p-6 sm:p-8 relative my-auto">
+            <button type="button" onclick="closeModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <div class="mb-5">
+              <div class="flex flex-wrap items-center gap-2 mb-2">
+                <button type="button" onclick="openPublicPricingModal()" class="text-[11px] font-extrabold text-indigo-600 hover:underline flex items-center gap-1">
+                  <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Change Plan
+                </button>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold ${isPro ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800'}">
+                  ₹${planAmount.toLocaleString('en-IN')} ${isPro ? 'Pro Unlimited' : 'Basic Plan'} Selected
+                </span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Create Hostel Owner Login</h2>
+              <p class="text-xs text-slate-500 mt-1">Fill in your details below. After submission, your account will be placed on the waitlist for quick confirmation from our internal admin team.</p>
+            </div>
+
+            <div id="pub-reg-error" class="hidden mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold"></div>
+
+            <form onsubmit="submitPublicRegistration(event, ${planAmount})" class="space-y-4">
+              <div class="grid sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Owner Name *</label>
+                  <input id="pub-owner-name" required placeholder="Full name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Hostel Name *</label>
+                  <input id="pub-hostel-name" required placeholder="e.g., Sunrise Men's PG" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-600" />
+                </div>
+              </div>
+
+              <div class="grid sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Email Address *</label>
+                  <input id="pub-email" type="email" required placeholder="owner@hostel.in" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Phone Number (10 Digits) *</label>
+                  <input id="pub-phone" required pattern="[0-9]{10}" maxlength="10" placeholder="e.g., 9876543210" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-600" />
+                </div>
+              </div>
+
+              <div class="grid sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Password *</label>
+                  <input id="pub-password" type="password" required minlength="6" placeholder="Min 6 characters" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Confirm Password *</label>
+                  <input id="pub-confirm-password" type="password" required minlength="6" placeholder="Re-enter password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-600" />
+                </div>
+              </div>
+
+              <div class="p-3 rounded-2xl bg-indigo-50 border border-indigo-100 text-[11px] text-indigo-900 font-medium">
+                <strong>Bound Plan Features:</strong> Your login will automatically include all features of the <strong>₹${planAmount.toLocaleString('en-IN')} ${isPro ? 'Pro' : 'Basic'} Plan</strong> once approved by our team.
+              </div>
+
+              <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600">Cancel</button>
+                <button type="submit" class="btn-3d px-6 py-2.5 rounded-xl text-white text-xs font-extrabold">
+                  Submit Registration
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    function submitPublicRegistration(e, planAmount) {
+      e.preventDefault();
+      const errBox = document.getElementById('pub-reg-error');
+      const ownerName = document.getElementById('pub-owner-name').value.trim();
+      const hostelName = document.getElementById('pub-hostel-name').value.trim();
+      const email = document.getElementById('pub-email').value.trim();
+      const phone = document.getElementById('pub-phone').value.trim();
+      const password = document.getElementById('pub-password').value;
+      const confirmPassword = document.getElementById('pub-confirm-password').value;
+
+      if (!/^\d{10}$/.test(phone)) {
+        errBox.textContent = 'Please enter a valid 10-digit phone number.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        errBox.textContent = 'Password and Confirm Password do not match.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const username = 'owner_' + ownerName.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) + Math.floor(10 + Math.random() * 90);
+      const hostelId = `HAH-WL-2026-0${state.hostels.length + 1}`;
+
+      state.hostels.push({
+        id: hostelId,
+        name: hostelName,
+        address: 'Pending Verification',
+        city: 'Hyderabad',
+        state: 'Telangana',
+        pincode: '500081',
+        floorsCount: 2,
+        roomsPerFloor: 3,
+        planAmount: Number(planAmount),
+        upgradedMidMonth: false,
+        proratedUpgradeFee: 0,
+        status: 'Waitlist',
+        setupCompleted: false,
+        createdAt: new Date().toISOString().slice(0, 10),
+        owner: {
+          id: 'OWN-' + Date.now(),
+          name: ownerName,
+          username,
+          mobile: phone,
+          email,
+          password,
+          mustChangePassword: false
+        },
+        staff: [],
+        settings: {
+          savePaymentScreenshots: Number(planAmount) === 9000
+        }
+      });
+
+      state.adminNotifications.unshift({
+        id: 'ADM-N-' + Date.now(),
+        hostelId,
+        type: 'waitlist',
+        message: `New waitlist request: ${hostelName} by ${ownerName} (${maskPhone(phone)}) — ₹${Number(planAmount).toLocaleString('en-IN')} Plan.`,
+        time: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+        read: false
+      });
+
+      saveState();
+      showToast(`Waitlist request submitted! Internal admin team has been notified to confirm ${hostelName}.`, 'info');
+      openWaitlistConfirmationModal(hostelName, ownerName, planAmount);
+    }
+
+    function openWaitlistConfirmationModal(hostelName, ownerName, planAmount) {
+      document.getElementById('modal-root').innerHTML = `
+        <div class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div class="card-3d rounded-3xl max-w-md w-full p-7 text-center relative space-y-5">
+            <button type="button" onclick="closeModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <div class="w-16 h-16 rounded-3xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto shadow-md">
+              <i data-lucide="clock" class="w-8 h-8"></i>
+            </div>
+
+            <div>
+              <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold uppercase">Status: On Waitlist</span>
+              <h3 class="text-2xl font-extrabold text-slate-900 mt-3">Registration Received!</h3>
+              <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+                Thank you, <strong>${ownerName}</strong>! Your hostel <strong>${hostelName}</strong> (<strong>₹${Number(planAmount).toLocaleString('en-IN')} Plan</strong>) has been added to our waitlist.
+                Our internal admin team has been notified and will confirm your account shortly.
+              </p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-100 space-y-3">
+              <p class="text-xs font-bold text-indigo-950">Didn't receive confirmation yet? Call our team directly:</p>
+              <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+                <a href="tel:9494674405" class="btn-3d-emerald px-4 py-2.5 rounded-xl text-white text-xs font-extrabold inline-flex items-center justify-center gap-2">
+                  <i data-lucide="phone-call" class="w-4 h-4"></i>
+                  <span>Call 9494674405</span>
+                </a>
+                <a href="tel:8499024044" class="btn-3d px-4 py-2.5 rounded-xl text-white text-xs font-extrabold inline-flex items-center justify-center gap-2">
+                  <i data-lucide="phone" class="w-4 h-4"></i>
+                  <span>Call 8499024044</span>
+                </a>
+              </div>
+            </div>
+
+            <button type="button" onclick="closeModal()" class="w-full py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50">
+              Back to Login Screen
+            </button>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
     }
 
     // =========================================================================
@@ -946,9 +1273,35 @@
                   </button>
                 </form>
 
-                <div class="mt-6 pt-5 border-t border-slate-200/70 flex items-center gap-2.5 text-[11px] text-slate-500">
-                  <i data-lucide="shield-check" class="w-4 h-4 text-indigo-600 shrink-0"></i>
-                  <span>New hostel onboarding is provisioned exclusively by the internal Home Away Home administration team.</span>
+                <!-- Prominent Register Your Hostel Link / Button -->
+                <div class="mt-6 pt-5 border-t border-slate-200/80 space-y-3 text-center">
+                  <p class="text-xs font-semibold text-slate-600">New Hostel Owner? View plans & register now:</p>
+                  <button type="button" onclick="openPublicPricingModal()" class="btn-3d-emerald w-full py-3 rounded-2xl text-white font-extrabold text-sm flex items-center justify-center gap-2">
+                    <i data-lucide="building-2" class="w-4 h-4"></i>
+                    <span>Register Your Hostel</span>
+                  </button>
+                </div>
+
+                <!-- Contact Support Section -->
+                <div class="mt-5 pt-4 border-t border-slate-200/80 space-y-2.5 text-center">
+                  <div class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                    <i data-lucide="headphones" class="w-3.5 h-3.5 text-indigo-600"></i>
+                    <span>Need Help? Contact Support</span>
+                  </div>
+                  <div class="flex flex-col sm:flex-row items-center justify-center gap-2">
+                    <a href="tel:9494674405" class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition">
+                      <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
+                      <span>9494674405</span>
+                    </a>
+                    <a href="tel:8499024044" class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition">
+                      <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
+                      <span>8499024044</span>
+                    </a>
+                  </div>
+                  <a href="mailto:creativegauge.bot@gmail.com" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-500 hover:text-indigo-600 transition">
+                    <i data-lucide="mail" class="w-3.5 h-3.5"></i>
+                    <span>creativegauge.bot@gmail.com</span>
+                  </a>
                 </div>
               </div>
             </div>
@@ -966,11 +1319,11 @@
           <div class="min-h-screen flex items-center justify-center p-4">
             <div class="card-3d rounded-3xl max-w-lg w-full p-8">
               <div class="flex items-center justify-between mb-6">
-                <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">First-Time Security Step 1 of 2</span>
+                <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">First-Time Security Step 1 of 3</span>
                 <span class="text-xs font-extrabold text-indigo-900">Powered by Home Away Home</span>
               </div>
               <h2 class="text-2xl font-extrabold text-slate-900">Change Temporary Password</h2>
-              <p class="text-xs text-slate-500 mt-1">Welcome <strong>${hostel.owner.name}</strong> (${hostel.name}). Update your temporary password before configuring rooms.</p>
+              <p class="text-xs text-slate-500 mt-1">Welcome <strong>${hostel.owner.name}</strong> (${hostel.name}). Update your temporary password before configuring floors and rooms.</p>
 
               <form onsubmit="completeFirstTimePasswordChange(event)" class="mt-6 space-y-4">
                 <div>
@@ -983,7 +1336,7 @@
                 </div>
                 <div class="flex items-center justify-between pt-3">
                   <button type="button" onclick="handleLogout()" class="text-xs font-bold text-slate-500 hover:text-slate-800">Logout</button>
-                  <button type="submit" class="btn-3d px-6 py-3 rounded-xl text-white text-xs font-extrabold">Save & Proceed to Room Setup</button>
+                  <button type="submit" class="btn-3d px-6 py-3 rounded-xl text-white text-xs font-extrabold">Save & Set Up Floors & Rooms →</button>
                 </div>
               </form>
             </div>
@@ -991,22 +1344,95 @@
         `;
       }
 
-      if (!state.wizardDraft || state.wizardDraft.hostelId !== hostel.id) {
-        const draftRooms = [];
-        for (let f = 1; f <= hostel.floorsCount; f++) {
-          for (let r = 1; r <= hostel.roomsPerFloor; r++) {
-            const roomNum = `${f}${String(r).padStart(2, '0')}`;
-            draftRooms.push({
-              floor: f,
-              roomNumber: roomNum,
-              capacity: 3,
-              rentPerPerson: 8500
-            });
-          }
-        }
-        state.wizardDraft = { hostelId: hostel.id, rooms: draftRooms };
+      // STEP 2 OF 3: Ask how many floors and rooms per floor BEFORE generating rooms
+      if (!state.wizardDraft || state.wizardDraft.hostelId !== hostel.id || state.wizardDraft.step === 'structure') {
+        const currentFloors = (state.wizardDraft && state.wizardDraft.hostelId === hostel.id && state.wizardDraft.floorsCount)
+          ? Number(state.wizardDraft.floorsCount)
+          : Number(hostel.floorsCount || 2);
+        const currentRoomsPerFloor = (state.wizardDraft && state.wizardDraft.hostelId === hostel.id && state.wizardDraft.roomsPerFloor)
+          ? Number(state.wizardDraft.roomsPerFloor)
+          : Number(hostel.roomsPerFloor || 3);
+        const totalPreviewRooms = currentFloors * currentRoomsPerFloor;
+
+        return `
+          <div class="min-h-screen flex items-center justify-center p-4">
+            <div class="card-3d rounded-3xl max-w-xl w-full p-7 sm:p-9 space-y-6">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold">Step 2 of 3 — Building Structure Setup</span>
+                <span class="text-xs font-extrabold text-indigo-900">Powered by Home Away Home</span>
+              </div>
+
+              <div>
+                <h2 class="text-2xl font-extrabold text-slate-900">Configure Floors & Rooms</h2>
+                <p class="text-xs text-slate-500 mt-1">
+                  Tell us how many floors <strong>${hostel.name}</strong> has and how many rooms are on each floor. Next, you'll customize each room's size and rent.
+                </p>
+              </div>
+
+              <form onsubmit="submitBuildingStructureStep(event)" class="space-y-5">
+                <div class="grid sm:grid-cols-2 gap-4">
+                  <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                    <label class="block text-xs font-extrabold text-slate-800">How many floors does your hostel have? *</label>
+                    <input
+                      id="ft-floors-count"
+                      type="number"
+                      min="1"
+                      max="15"
+                      required
+                      value="${currentFloors}"
+                      oninput="updateStructurePreview()"
+                      class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-lg font-extrabold text-indigo-700 outline-none focus:ring-2 focus:ring-indigo-600"
+                    />
+                    <span class="text-[11px] text-slate-500 font-semibold block">Min 1, Max 15 floors</span>
+                  </div>
+
+                  <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                    <label class="block text-xs font-extrabold text-slate-800">How many rooms per floor? *</label>
+                    <input
+                      id="ft-rooms-per-floor"
+                      type="number"
+                      min="1"
+                      max="20"
+                      required
+                      value="${currentRoomsPerFloor}"
+                      oninput="updateStructurePreview()"
+                      class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-lg font-extrabold text-emerald-700 outline-none focus:ring-2 focus:ring-emerald-600"
+                    />
+                    <span class="text-[11px] text-slate-500 font-semibold block">Min 1, Max 20 rooms/floor</span>
+                  </div>
+                </div>
+
+                <!-- Live Preview Summary -->
+                <div class="p-4 rounded-2xl bg-indigo-50 border-2 border-indigo-200 flex items-center justify-between gap-4">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                      <i data-lucide="layers" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                      <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-700">Live Structure Preview</div>
+                      <div id="structure-preview-text" class="text-sm font-extrabold text-indigo-950">
+                        ${currentFloors} floor${currentFloors > 1 ? 's' : ''} × ${currentRoomsPerFloor} room${currentRoomsPerFloor > 1 ? 's' : ''} = ${totalPreviewRooms} rooms total
+                      </div>
+                    </div>
+                  </div>
+                  <span id="structure-preview-badge" class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-extrabold shrink-0">
+                    ${totalPreviewRooms} Rooms
+                  </span>
+                </div>
+
+                <div class="flex items-center justify-between pt-2">
+                  <button type="button" onclick="handleLogout()" class="text-xs font-bold text-rose-600 hover:underline">Logout</button>
+                  <button type="submit" class="btn-3d px-6 py-3.5 rounded-2xl text-white text-xs font-extrabold flex items-center gap-2">
+                    <span>Generate Rooms & Configure Sizes →</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
       }
 
+      // STEP 3 OF 3: Room Size & Rent Configuration
       const totalRooms = state.wizardDraft.rooms.length;
       const totalBeds = state.wizardDraft.rooms.reduce((s, r) => s + Number(r.capacity || 0), 0);
 
@@ -1014,25 +1440,30 @@
         <div class="min-h-screen p-4 sm:p-8 max-w-6xl mx-auto">
           <div class="card-3d rounded-3xl p-6 sm:p-8 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <div class="flex items-center gap-2 mb-1">
-                <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold">First-Time Room Configuration</span>
+              <div class="flex flex-wrap items-center gap-2 mb-1">
+                <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold">Step 3 of 3 — Room Size & Rent Configuration</span>
                 <span class="px-3 py-1 rounded-full ${isProPlan(hostel) ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'} text-xs font-bold">
                   Plan: ₹${hostel.planAmount.toLocaleString('en-IN')}
                 </span>
               </div>
-              <h1 class="text-2xl font-extrabold text-slate-900">${hostel.name} — Initial Floor & Room Setup</h1>
-              <p class="text-xs text-slate-500 mt-0.5">Configure sharing capacity and monthly rent per bed for all ${totalRooms} generated rooms.</p>
+              <h1 class="text-2xl font-extrabold text-slate-900">${hostel.name} — Configure Each Room</h1>
+              <p class="text-xs text-slate-500 mt-0.5">Customize the room number, sharing capacity (beds per room), and monthly rent per person for all ${totalRooms} generated rooms.</p>
             </div>
-            <div class="text-right">
+            <div class="flex flex-col sm:items-end gap-2">
               <div class="text-[11px] font-extrabold text-indigo-900 uppercase">Powered by Home Away Home</div>
-              <button type="button" onclick="handleLogout()" class="mt-2 text-xs font-bold text-rose-600 hover:underline">Logout</button>
+              <div class="flex items-center gap-3">
+                <button type="button" onclick="backToBuildingStructureStep()" class="px-3.5 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-extrabold hover:bg-indigo-100">
+                  ← Back to Floors & Rooms
+                </button>
+                <button type="button" onclick="handleLogout()" class="text-xs font-bold text-rose-600 hover:underline">Logout</button>
+              </div>
             </div>
           </div>
 
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
             <div class="tile-3d tile-3d-indigo rounded-2xl p-4">
               <div class="text-xs text-slate-500 font-bold">Total Floors</div>
-              <div class="text-2xl font-extrabold text-slate-900 mt-1">${hostel.floorsCount}</div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1">${state.wizardDraft.floorsCount}</div>
             </div>
             <div class="tile-3d tile-3d-indigo rounded-2xl p-4">
               <div class="text-xs text-slate-500 font-bold">Total Rooms</div>
@@ -1043,28 +1474,66 @@
               <div class="text-2xl font-extrabold text-emerald-600 mt-1">${totalBeds}</div>
             </div>
             <div class="tile-3d rounded-2xl p-4">
-              <div class="text-xs text-slate-500 font-bold">Remaining Unconfigured</div>
-              <div class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+              <div class="text-xs text-slate-500 font-bold">Rooms Per Floor</div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1">${state.wizardDraft.roomsPerFloor}</div>
             </div>
           </div>
 
           <div class="space-y-6">
-            ${Array.from({ length: hostel.floorsCount }, (_, i) => i + 1).map(floorNum => {
+            ${Array.from({ length: Number(state.wizardDraft.floorsCount) }, (_, i) => i + 1).map(floorNum => {
               const floorRooms = state.wizardDraft.rooms
                 .map((rm, idx) => ({ ...rm, idx }))
                 .filter(rm => rm.floor === floorNum);
               return `
                 <div class="iso-floor-slab rounded-3xl p-6">
-                  <h3 class="text-base font-extrabold text-slate-900 mb-4 flex items-center gap-2">
-                    <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs flex items-center justify-center font-bold">F${floorNum}</span>
-                    Floor ${floorNum} Rooms
-                  </h3>
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-indigo-100/80">
+                    <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                      <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white text-xs flex items-center justify-center font-bold">F${floorNum}</span>
+                      Floor ${floorNum} Rooms
+                    </h3>
+                    <div class="flex flex-wrap items-center gap-2.5">
+                      <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 shadow-xs">
+                        <span class="text-[11px] font-bold text-slate-500 mr-1">Rooms:</span>
+                        <button
+                          type="button"
+                          onclick="changeFloorRoomCount(${floorNum}, -1)"
+                          title="Remove last room on Floor ${floorNum}"
+                          class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-rose-100 hover:text-rose-700 text-slate-700 font-extrabold text-xs flex items-center justify-center transition"
+                        >−</button>
+                        <span class="w-6 text-center text-xs font-extrabold text-indigo-700">${floorRooms.length}</span>
+                        <button
+                          type="button"
+                          onclick="changeFloorRoomCount(${floorNum}, 1)"
+                          title="Add room to Floor ${floorNum}"
+                          class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-emerald-100 hover:text-emerald-700 text-slate-700 font-extrabold text-xs flex items-center justify-center transition"
+                        >+</button>
+                      </div>
+                      <button
+                        type="button"
+                        onclick="addRoomToFloor(${floorNum})"
+                        class="btn-3d-emerald px-3.5 py-1.5 rounded-xl text-white text-xs font-extrabold flex items-center gap-1"
+                      >
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        <span>Add Room</span>
+                      </button>
+                    </div>
+                  </div>
                   <div class="grid md:grid-cols-3 gap-4">
                     ${floorRooms.map(rm => `
                       <div class="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-3">
-                        <div class="flex items-center justify-between">
+                        <div class="flex items-center justify-between gap-2">
                           <span class="text-xs font-extrabold text-indigo-700">Room Config</span>
-                          <span class="text-[11px] font-bold text-slate-500">${rm.capacity} Sharing</span>
+                          <div class="flex items-center gap-2">
+                            <span class="text-[11px] font-bold text-slate-500">${rm.capacity} Sharing</span>
+                            <button
+                              type="button"
+                              onclick="removeWizardRoom(${rm.idx}, ${floorNum})"
+                              title="Remove Room ${rm.roomNumber}"
+                              class="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"
+                            >
+                              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                          </div>
                         </div>
                         <div class="grid grid-cols-2 gap-2.5">
                           <div>
@@ -1090,14 +1559,82 @@
             }).join('')}
           </div>
 
-          <div class="mt-8 flex justify-end">
+          <div class="mt-8 flex flex-wrap items-center justify-between gap-3">
+            <button type="button" onclick="backToBuildingStructureStep()" class="px-5 py-3.5 rounded-2xl border border-slate-300 bg-white text-slate-700 font-extrabold text-xs hover:bg-slate-50">
+              ← Back to Floors & Rooms
+            </button>
             <button type="button" onclick="completeInitialRoomSetup()" class="btn-3d px-8 py-4 rounded-2xl text-white font-extrabold text-sm flex items-center gap-2">
               <i data-lucide="check-circle-2" class="w-5 h-5"></i>
-              <span>Complete Setup & Launch ${hostel.name} Dashboard</span>
+              <span>Complete Setup & Launch Dashboard</span>
             </button>
           </div>
         </div>
       `;
+    }
+
+    function updateStructurePreview() {
+      const fInput = document.getElementById('ft-floors-count');
+      const rInput = document.getElementById('ft-rooms-per-floor');
+      const textEl = document.getElementById('structure-preview-text');
+      const badgeEl = document.getElementById('structure-preview-badge');
+      const floors = Math.max(0, Number(fInput ? fInput.value : 0));
+      const roomsPerFloor = Math.max(0, Number(rInput ? rInput.value : 0));
+      const total = floors * roomsPerFloor;
+      if (textEl) {
+        textEl.textContent = `${floors} floor${floors === 1 ? '' : 's'} × ${roomsPerFloor} room${roomsPerFloor === 1 ? '' : 's'} = ${total} rooms total`;
+      }
+      if (badgeEl) {
+        badgeEl.textContent = `${total} Room${total === 1 ? '' : 's'}`;
+      }
+    }
+
+    function submitBuildingStructureStep(e) {
+      e.preventDefault();
+      const hostel = getActiveHostel();
+      if (!hostel) return;
+
+      const floorsCount = Math.min(15, Math.max(1, Number(document.getElementById('ft-floors-count').value)));
+      const roomsPerFloor = Math.min(20, Math.max(1, Number(document.getElementById('ft-rooms-per-floor').value)));
+
+      hostel.floorsCount = floorsCount;
+      hostel.roomsPerFloor = roomsPerFloor;
+
+      const draftRooms = [];
+      for (let f = 1; f <= floorsCount; f++) {
+        for (let r = 1; r <= roomsPerFloor; r++) {
+          draftRooms.push({
+            floor: f,
+            roomNumber: `${f}${String(r).padStart(2, '0')}`,
+            capacity: 3,
+            rentPerPerson: 8500
+          });
+        }
+      }
+
+      state.wizardDraft = {
+        hostelId: hostel.id,
+        step: 'rooms',
+        floorsCount,
+        roomsPerFloor,
+        rooms: draftRooms
+      };
+      saveState();
+      showToast(`Generated ${draftRooms.length} rooms across ${floorsCount} floor(s). Now configure each room's size and rent.`);
+      render();
+    }
+
+    function backToBuildingStructureStep() {
+      const hostel = getActiveHostel();
+      if (!hostel) return;
+      state.wizardDraft = {
+        hostelId: hostel.id,
+        step: 'structure',
+        floorsCount: state.wizardDraft ? state.wizardDraft.floorsCount : hostel.floorsCount,
+        roomsPerFloor: state.wizardDraft ? state.wizardDraft.roomsPerFloor : hostel.roomsPerFloor,
+        rooms: []
+      };
+      saveState();
+      render();
     }
 
     function completeFirstTimePasswordChange(e) {
@@ -1111,14 +1648,98 @@
       const hostel = getActiveHostel();
       hostel.owner.password = p1;
       hostel.owner.mustChangePassword = false;
+      state.wizardDraft = {
+        hostelId: hostel.id,
+        step: 'structure',
+        floorsCount: hostel.floorsCount || 2,
+        roomsPerFloor: hostel.roomsPerFloor || 3,
+        rooms: []
+      };
       saveState();
-      showToast('Password updated! Please complete your initial room configuration.');
+      showToast('Password updated! Next, tell us how many floors and rooms per floor your hostel has.');
       render();
     }
 
     function updateWizardRoom(idx, field, val) {
       if (!state.wizardDraft) return;
       state.wizardDraft.rooms[idx][field] = val;
+      render();
+    }
+
+    function addRoomToFloor(floorNum) {
+      if (!state.wizardDraft) return;
+      const floorRooms = state.wizardDraft.rooms.filter(r => r.floor === floorNum);
+      if (floorRooms.length >= 20) {
+        showToast(`Maximum 20 rooms allowed on Floor ${floorNum}.`, 'warning');
+        return;
+      }
+
+      // Compute next sequential room number for this floor (e.g., 104, 105)
+      let nextSeq = floorRooms.length + 1;
+      const existingNums = new Set(floorRooms.map(r => String(r.roomNumber)));
+      let candidate = `${floorNum}${String(nextSeq).padStart(2, '0')}`;
+      while (existingNums.has(candidate)) {
+        nextSeq++;
+        candidate = `${floorNum}${String(nextSeq).padStart(2, '0')}`;
+      }
+
+      const newRoom = {
+        floor: floorNum,
+        roomNumber: candidate,
+        capacity: 3,
+        rentPerPerson: 8500
+      };
+
+      // Insert after the last room of this floor so ordering stays grouped
+      let lastIdx = -1;
+      state.wizardDraft.rooms.forEach((r, i) => {
+        if (r.floor === floorNum) lastIdx = i;
+      });
+      if (lastIdx >= 0) {
+        state.wizardDraft.rooms.splice(lastIdx + 1, 0, newRoom);
+      } else {
+        state.wizardDraft.rooms.push(newRoom);
+      }
+
+      saveState();
+      showToast(`Added Room ${candidate} to Floor ${floorNum}.`, 'success');
+      render();
+    }
+
+    function changeFloorRoomCount(floorNum, delta) {
+      if (!state.wizardDraft) return;
+      if (delta > 0) {
+        addRoomToFloor(floorNum);
+        return;
+      }
+      const floorIndices = [];
+      state.wizardDraft.rooms.forEach((r, i) => {
+        if (r.floor === floorNum) floorIndices.push(i);
+      });
+      if (floorIndices.length <= 1) {
+        showToast(`Floor ${floorNum} must have at least 1 room.`, 'warning');
+        return;
+      }
+      const lastIdx = floorIndices[floorIndices.length - 1];
+      const removed = state.wizardDraft.rooms[lastIdx];
+      state.wizardDraft.rooms.splice(lastIdx, 1);
+      saveState();
+      showToast(`Removed Room ${removed.roomNumber} from Floor ${floorNum}.`, 'info');
+      render();
+    }
+
+    function removeWizardRoom(idx, floorNum) {
+      if (!state.wizardDraft) return;
+      const floorCount = state.wizardDraft.rooms.filter(r => r.floor === floorNum).length;
+      if (floorCount <= 1) {
+        showToast(`Floor ${floorNum} must have at least 1 room. You cannot delete the last remaining room.`, 'warning');
+        return;
+      }
+      const removed = state.wizardDraft.rooms[idx];
+      if (!removed) return;
+      state.wizardDraft.rooms.splice(idx, 1);
+      saveState();
+      showToast(`Removed Room ${removed.roomNumber} from Floor ${floorNum}.`, 'info');
       render();
     }
 
@@ -1147,7 +1768,7 @@
     }
 
     // =========================================================================
-    // APP SHELL WITH FIXED SIDE MENU + WHITE-LABEL BRANDING
+    // APP SHELL WITH FIXED SIDE MENU + NOTIFICATIONS
     // =========================================================================
     function renderAppShell() {
       const user = state.currentUser;
@@ -1161,6 +1782,8 @@
         ? state.ownerNotifications.filter(n => n.hostelId === hostel.id && !n.read).length
         : 0;
 
+      const unreadAdminAlerts = (state.adminNotifications || []).filter(n => !n.read).length;
+
       const staffRec = getLoggedInStaffRecord();
       const staffCanAdd = staffRec && staffRec.permission === 'add_member';
 
@@ -1169,7 +1792,7 @@
         navItems = [
           { id: 'dashboard', label: 'Super Admin Overview', icon: 'layout-dashboard' },
           { id: 'register-hostel', label: 'Register Hostel', icon: 'building-2' },
-          { id: 'all-hostels', label: 'All Hostels', icon: 'server' }
+          { id: 'all-hostels', label: 'All Hostels & Waitlist', icon: 'server' }
         ];
       } else if (user.role === 'owner') {
         navItems = [
@@ -1200,7 +1823,6 @@
         <div class="min-h-screen">
           ${state.mobileMenuOpen ? `<div onclick="toggleMobileMenu()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-30 lg:hidden no-print"></div>` : ''}
 
-          <!-- PERMANENTLY FIXED LEFT SIDE MENU -->
           <aside class="no-print fixed inset-y-0 left-0 z-40 w-72 bg-gradient-to-b from-slate-950 via-slate-900 to-indigo-950 text-white flex flex-col border-r-2 border-indigo-500/20 shadow-[12px_0_32px_rgba(15,23,42,0.25)] transition-transform duration-300 ${state.mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}">
             <div class="p-6 border-b border-slate-800/90 flex items-center justify-between gap-3 shrink-0">
               <div class="flex items-center gap-3 min-w-0">
@@ -1254,7 +1876,6 @@
             </div>
           </aside>
 
-          <!-- OFFSET SCROLLABLE MAIN CONTENT AREA -->
           <div class="main-offset lg:pl-72 min-h-screen flex flex-col">
             <header class="no-print sticky top-0 z-20 bg-white/85 backdrop-blur-md border-b border-white px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4 shadow-xs">
               <div class="flex items-center gap-3">
@@ -1272,6 +1893,14 @@
               </div>
 
               <div class="flex items-center gap-3">
+                ${user.role === 'super_admin' ? `
+                  <button type="button" onclick="openAdminNotificationsModal()" class="relative p-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 shadow-xs transition" title="Internal Team Notifications">
+                    <i data-lucide="bell" class="w-4 h-4"></i>
+                    ${unreadAdminAlerts > 0 ? `<span class="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center animate-pulse">${unreadAdminAlerts}</span>` : ''}
+                  </button>
+                  <span class="hidden sm:inline-block px-3.5 py-1.5 rounded-full bg-slate-900 text-white text-[11px] font-extrabold shadow-sm">Internal Admin Mode</span>
+                ` : ''}
+
                 ${user.role === 'owner' ? `
                   <button type="button" onclick="openOwnerNotificationsModal()" class="relative p-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 shadow-xs transition" title="Staff Activity Notifications">
                     <i data-lucide="bell" class="w-4 h-4"></i>
@@ -1284,9 +1913,7 @@
                     <span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
                     <span class="text-[11px] font-extrabold text-indigo-950">Powered by Home Away Home</span>
                   </div>
-                ` : `
-                  <span class="px-3.5 py-1.5 rounded-full bg-slate-900 text-white text-[11px] font-extrabold shadow-sm">Internal Admin Mode</span>
-                `}
+                ` : ''}
               </div>
             </header>
 
@@ -1333,8 +1960,46 @@
     }
 
     // =========================================================================
-    // OWNER STAFF NOTIFICATIONS POPOVER MODAL
+    // ADMIN & OWNER NOTIFICATION MODALS
     // =========================================================================
+    function openAdminNotificationsModal() {
+      const items = state.adminNotifications || [];
+      items.forEach(n => { n.read = true; });
+      saveState();
+
+      document.getElementById('modal-root').innerHTML = `
+        <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div class="card-3d rounded-3xl max-w-lg w-full p-7 relative space-y-4">
+            <button type="button" onclick="closeModal(); render();" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700">
+              <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <h3 class="text-xl font-extrabold text-slate-900">Internal Admin Notifications</h3>
+            <div class="space-y-3 max-h-80 overflow-y-auto">
+              ${items.length ? items.map(n => {
+                const linkedHostel = n.hostelId ? state.hostels.find(h => h.id === n.hostelId) : null;
+                const isWaitlist = linkedHostel && linkedHostel.status === 'Waitlist';
+                return `
+                  <div class="p-4 rounded-2xl ${isWaitlist ? 'bg-amber-50 border border-amber-200' : 'bg-indigo-50/80 border border-indigo-100'} space-y-2">
+                    <div class="text-xs font-extrabold text-slate-900">${n.message}</div>
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[10px] font-bold text-slate-400">${n.time}</span>
+                      ${isWaitlist ? `
+                        <div class="flex gap-1.5">
+                          <button type="button" onclick="approveWaitlistHostel('${linkedHostel.id}'); closeModal();" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-extrabold hover:bg-emerald-700">Confirm</button>
+                          <button type="button" onclick="rejectWaitlistHostel('${linkedHostel.id}'); closeModal();" class="px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[10px] font-extrabold hover:bg-rose-700">Reject</button>
+                        </div>
+                      ` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('') : `<p class="text-xs text-slate-500">No admin notifications yet.</p>`}
+            </div>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
     function openOwnerNotificationsModal() {
       const hostel = getActiveHostel();
       const items = state.ownerNotifications.filter(n => n.hostelId === hostel.id);
@@ -1370,10 +2035,28 @@
       render();
     }
 
+    function approveWaitlistHostel(hostelId) {
+      const h = state.hostels.find(x => x.id === hostelId);
+      if (!h) return;
+      h.status = h.setupCompleted ? 'Active' : 'Pending Initial Setup';
+      saveState();
+      showToast(`Confirmed ${h.name}! Owner (${h.owner.name}) can now log in and complete room setup.`, 'success');
+      render();
+    }
+
+    function rejectWaitlistHostel(hostelId) {
+      const h = state.hostels.find(x => x.id === hostelId);
+      if (!h) return;
+      h.status = 'Rejected';
+      saveState();
+      showToast(`Marked ${h.name} waitlist request as Rejected.`, 'warning');
+      render();
+    }
+
     function renderSuperAdminDashboard() {
       const total = state.hostels.length;
       const active = state.hostels.filter(h => h.status === 'Active').length;
-      const pending = state.hostels.filter(h => !h.setupCompleted).length;
+      const waitlistCount = state.hostels.filter(h => h.status === 'Waitlist').length;
       const proCount = state.hostels.filter(h => Number(h.planAmount) === 9000).length;
 
       return `
@@ -1381,7 +2064,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h1 class="text-2xl font-extrabold text-slate-900">Super Admin Control Center</h1>
-              <p class="text-xs text-slate-600 mt-1">Manage registered hostels, subscription tiers, and live call verification.</p>
+              <p class="text-xs text-slate-600 mt-1">Manage registered hostels, approve waitlist requests, and control plans.</p>
             </div>
             <button type="button" onclick="switchTab('register-hostel')" class="btn-3d px-5 py-3 rounded-2xl text-white text-xs font-extrabold flex items-center gap-2 self-start">
               <i data-lucide="plus-circle" class="w-4 h-4"></i>
@@ -1399,8 +2082,8 @@
               <div class="text-3xl font-extrabold text-emerald-600 mt-2">${active}</div>
             </div>
             <div class="tile-3d tile-3d-amber rounded-3xl p-5">
-              <div class="text-xs font-bold text-slate-500">Pending Initial Setup</div>
-              <div class="text-3xl font-extrabold text-amber-600 mt-2">${pending}</div>
+              <div class="text-xs font-bold text-slate-500">Waitlist Requests</div>
+              <div class="text-3xl font-extrabold text-amber-600 mt-2">${waitlistCount}</div>
             </div>
             <div class="tile-3d tile-3d-indigo rounded-3xl p-5">
               <div class="text-xs font-bold text-slate-500">₹9,000 Pro Subscriptions</div>
@@ -1418,8 +2101,8 @@
         <div class="space-y-6">
           <div class="flex items-center justify-between">
             <div>
-              <h1 class="text-2xl font-extrabold text-slate-900">All Registered Hostels</h1>
-              <p class="text-xs text-slate-600 mt-1">Click "Verify Phone" beside any owner when they call for support verification.</p>
+              <h1 class="text-2xl font-extrabold text-slate-900">All Registered Hostels & Waitlist</h1>
+              <p class="text-xs text-slate-600 mt-1">Confirm or reject waitlist applications and verify owner phone numbers.</p>
             </div>
             <button type="button" onclick="switchTab('register-hostel')" class="btn-3d px-5 py-2.5 rounded-xl text-white text-xs font-extrabold">+ Register Hostel</button>
           </div>
@@ -1432,8 +2115,8 @@
       return `
         <div class="card-3d rounded-3xl overflow-hidden">
           <div class="p-6 border-b border-slate-100 flex items-center justify-between">
-            <h3 class="text-base font-extrabold text-slate-900">Provisioned Hostel Accounts</h3>
-            <span class="text-xs text-slate-500 font-semibold">Click phone badge to reveal full digits</span>
+            <h3 class="text-base font-extrabold text-slate-900">Provisioned & Waitlist Hostel Accounts</h3>
+            <span class="text-xs text-slate-500 font-semibold hidden sm:inline">Click phone badge to reveal full digits</span>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
@@ -1450,8 +2133,9 @@
                 ${state.hostels.map(h => {
                   const revealed = !!state.revealedPhones[h.id];
                   const phoneDisplay = revealed ? h.owner.mobile : maskPhone(h.owner.mobile);
+                  const isWaitlist = h.status === 'Waitlist';
                   return `
-                    <tr class="hover:bg-slate-50/80 transition">
+                    <tr class="hover:bg-slate-50/80 transition ${isWaitlist ? 'bg-amber-50/50' : ''}">
                       <td class="py-4 px-5">
                         <div class="font-extrabold text-slate-900">${h.name}</div>
                         <div class="text-[11px] text-indigo-600 font-bold">${h.id} • ${h.city}</div>
@@ -1479,16 +2163,28 @@
                       </td>
                       <td class="py-4 px-5">
                         <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                          h.status === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                          h.status === 'Active' ? 'bg-emerald-100 text-emerald-800' :
+                          h.status === 'Waitlist' ? 'bg-amber-200 text-amber-900' :
+                          h.status === 'Rejected' ? 'bg-rose-100 text-rose-800' :
+                          'bg-indigo-100 text-indigo-800'
                         }">${h.status}</span>
                       </td>
-                      <td class="py-4 px-5 text-right space-x-2">
-                        <button type="button" onclick="toggleHostelPlan('${h.id}')" class="px-3 py-1.5 rounded-xl border border-indigo-200 text-indigo-700 hover:bg-indigo-50 font-bold text-[11px]">
-                          Switch to ₹${Number(h.planAmount) === 9000 ? '6,000' : '9,000'}
-                        </button>
-                        <button type="button" onclick="toggleHostelStatus('${h.id}')" class="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 font-bold text-[11px]">
-                          ${h.status === 'Active' ? 'Suspend' : 'Activate'}
-                        </button>
+                      <td class="py-4 px-5 text-right space-x-1.5 whitespace-nowrap">
+                        ${isWaitlist ? `
+                          <button type="button" onclick="approveWaitlistHostel('${h.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 font-extrabold text-[11px]">
+                            Confirm
+                          </button>
+                          <button type="button" onclick="rejectWaitlistHostel('${h.id}')" class="px-3 py-1.5 rounded-xl bg-rose-600 text-white hover:bg-rose-700 font-extrabold text-[11px]">
+                            Reject
+                          </button>
+                        ` : `
+                          <button type="button" onclick="toggleHostelPlan('${h.id}')" class="px-3 py-1.5 rounded-xl border border-indigo-200 text-indigo-700 hover:bg-indigo-50 font-bold text-[11px]">
+                            Switch to ₹${Number(h.planAmount) === 9000 ? '6,000' : '9,000'}
+                          </button>
+                          <button type="button" onclick="toggleHostelStatus('${h.id}')" class="px-3 py-1.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 font-bold text-[11px]">
+                            ${h.status === 'Active' ? 'Suspend' : 'Activate'}
+                          </button>
+                        `}
                       </td>
                     </tr>
                   `;
@@ -1518,9 +2214,21 @@
       render();
     }
 
+    // ENHANCEMENT 2: Mobile-Friendly Admin Panel Plan Selection with Smooth Scroll & Highlight
     function selectRegistrationPlan(amount) {
       state.selectedRegPlan = amount;
       render();
+      if (amount) {
+        setTimeout(() => {
+          const formEl = document.getElementById('admin-reg-form-card');
+          if (formEl) {
+            formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            formEl.classList.remove('form-highlight-pulse');
+            void formEl.offsetWidth;
+            formEl.classList.add('form-highlight-pulse');
+          }
+        }, 80);
+      }
     }
 
     function renderSuperAdminRegisterHostel() {
@@ -1530,7 +2238,7 @@
         <div class="max-w-4xl mx-auto space-y-6">
           <div>
             <h1 class="text-2xl font-extrabold text-slate-900">Register New Hostel Account</h1>
-            <p class="text-xs text-slate-600 mt-1">Step 1: Select the Hostel Owner's subscription plan. The registration form and login feature permissions will generate accordingly.</p>
+            <p class="text-xs text-slate-600 mt-1">Step 1: Tap either subscription plan card below. The registration form will open right below and scroll into view automatically on phones.</p>
           </div>
 
           <div class="grid md:grid-cols-2 gap-5">
@@ -1554,6 +2262,9 @@
                 <li class="flex items-center gap-2 text-rose-600 font-semibold"><i data-lucide="x" class="w-4 h-4"></i> Profit & Loss Page Locked (Upgradeable Mid-Month)</li>
                 <li class="flex items-center gap-2 text-rose-600 font-semibold"><i data-lucide="x" class="w-4 h-4"></i> Expenses Hidden on Dashboard & No Screenshot Archive</li>
               </ul>
+              <div class="mt-4 pt-3 border-t border-slate-100 text-center text-xs font-extrabold text-indigo-600">
+                ${plan === 6000 ? '✓ Selected — Scroll Down to Form' : 'Tap to Select & Open Form ↓'}
+              </div>
             </div>
 
             <div onclick="selectRegistrationPlan(9000)" class="cursor-pointer card-3d rounded-3xl p-6 border-2 transition ${
@@ -1576,17 +2287,23 @@
                 <li class="flex items-center gap-2 font-bold text-slate-900"><i data-lucide="check" class="w-4 h-4 text-indigo-600"></i> 3D Dashboard Expense Donut & Saved Receipt Viewer</li>
                 <li class="flex items-center gap-2 font-bold text-slate-900"><i data-lucide="check" class="w-4 h-4 text-indigo-600"></i> Automatic Unpaid Rent WhatsApp Reminders</li>
               </ul>
+              <div class="mt-4 pt-3 border-t border-slate-100 text-center text-xs font-extrabold text-indigo-600">
+                ${plan === 9000 ? '✓ Selected — Scroll Down to Form' : 'Tap to Select & Open Form ↓'}
+              </div>
             </div>
           </div>
 
           ${plan ? `
-            <div class="card-3d rounded-3xl p-6 sm:p-8 border-t-4 border-indigo-600">
-              <div class="flex items-center justify-between pb-4 mb-6 border-b border-slate-100">
+            <div id="admin-reg-form-card" class="scroll-mt-24 card-3d rounded-3xl p-6 sm:p-8 border-2 border-indigo-600 bg-white">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-6 border-b border-slate-100">
                 <div>
-                  <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">Generated Provisioning Form</span>
-                  <h2 class="text-lg font-extrabold text-slate-900">Onboarding Form — ₹${plan.toLocaleString('en-IN')} ${plan === 9000 ? 'Pro Plan' : 'Basic Plan'}</h2>
+                  <span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">
+                    <span class="w-2 h-2 rounded-full bg-indigo-600 animate-ping"></span>
+                    Step 2 of 2 — Registration Form Ready
+                  </span>
+                  <h2 class="text-lg font-extrabold text-slate-900 mt-0.5">Onboarding Form — ₹${plan.toLocaleString('en-IN')} ${plan === 9000 ? 'Pro Plan' : 'Basic Plan'}</h2>
                 </div>
-                <span class="px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-extrabold">Features Bound to Login</span>
+                <span class="self-start sm:self-auto px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-extrabold">Features Bound to Login</span>
               </div>
 
               <form onsubmit="submitNewHostelRegistration(event)" class="space-y-6">
@@ -1636,7 +2353,7 @@
                   </div>
                 </div>
 
-                <div class="flex justify-end gap-3 pt-2">
+                <div class="flex flex-wrap justify-end gap-3 pt-2">
                   <button type="button" onclick="selectRegistrationPlan(null)" class="px-5 py-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-600">Change Plan</button>
                   <button type="submit" class="btn-3d px-6 py-3 rounded-xl text-white text-xs font-extrabold">
                     Generate Owner Login & Dispatch SMS
@@ -1646,7 +2363,7 @@
             </div>
           ` : `
             <div class="card-3d rounded-3xl p-8 text-center text-slate-500 text-xs font-semibold">
-              Select either the <strong>₹6,000 Basic Plan</strong> or <strong>₹9,000 Pro Plan</strong> above to generate the hostel registration form.
+              Tap either the <strong>₹6,000 Basic Plan</strong> or <strong>₹9,000 Pro Plan</strong> above to open the hostel registration form.
             </div>
           `}
         </div>
@@ -1983,9 +2700,7 @@
     }
 
     // =========================================================================
-    // ROOMS & RESIDENT ALLOCATION MODULE (OWNER LOGIN)
-    // - Edit Room Size (Sharing Capacity) with Resident Protection Rule
-    // - Changes automatically sync to Staff Vacant Rooms view in real time
+    // ROOMS & RESIDENT ALLOCATION MODULE
     // =========================================================================
     function renderOwnerRoomsModule() {
       const hostel = getActiveHostel();
@@ -2032,7 +2747,6 @@
                               <p class="text-xs text-slate-500 font-semibold mt-0.5">${rm.capacity} Sharing • ${formatINR(rm.rentPerPerson)}/bed</p>
                             </div>
 
-                            <!-- Edit Room Size Button (Always available for Owner; protects existing residents & syncs to Staff) -->
                             <button type="button" onclick="openEditRoomModal('${rm.id}')" title="Edit Room Size & Number" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 shadow-xs text-[11px] font-extrabold flex items-center gap-1 transition">
                               <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
                               <span>Edit Size</span>
@@ -2161,7 +2875,6 @@
         return;
       }
 
-      // Preserve all existing residents & normalize bed numbers cleanly if capacity shrunk
       activeInRoom.forEach((res, idx) => {
         res.roomNumberSnapshot = newNum;
         if (Number(res.bedNumber) > newCap) {
@@ -2179,9 +2892,99 @@
       render();
     }
 
-    // Allocate New Resident Modal (Works for Owner & Permitted Staff)
+    // =========================================================================
+    // ENHANCEMENT 3: UPDATED ALLOCATE RESIDENT MODAL
+    // (Removed Select Vacant Bed & Payment Mode; Added Photo Upload/Take,
+    //  Emergency Contact, Address, Aadhaar Upload, Aadhaar Number + OTP Verify)
+    // =========================================================================
+    function handleResidentPhotoChange(input) {
+      const file = input && input.files && input.files[0];
+      if (!file) return;
+      residentModalState.photoName = file.name;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        residentModalState.photoDataUrl = ev.target.result;
+        const preview = document.getElementById('res-photo-preview');
+        const placeholder = document.getElementById('res-photo-placeholder');
+        if (preview) {
+          preview.src = ev.target.result;
+          preview.classList.remove('hidden');
+        }
+        if (placeholder) placeholder.classList.add('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleAadhaarFileChange(input) {
+      const file = input && input.files && input.files[0];
+      if (!file) {
+        residentModalState.aadhaarFileName = null;
+        return;
+      }
+      residentModalState.aadhaarFileName = file.name;
+      const statusEl = document.getElementById('aadhaar-file-status');
+      if (statusEl) {
+        statusEl.textContent = `Uploaded: ${file.name}`;
+        statusEl.className = 'text-[11px] font-bold text-emerald-700 mt-1';
+      }
+    }
+
+    function sendAadhaarOtp() {
+      const numInput = document.getElementById('res-aadhaar-num');
+      const errBanner = document.getElementById('res-modal-error');
+      const otpBox = document.getElementById('aadhaar-otp-box');
+      const rawVal = (numInput ? numInput.value : '').replace(/\D/g, '');
+
+      if (rawVal.length !== 12) {
+        if (errBanner) {
+          errBanner.textContent = 'Please enter a valid 12-digit Aadhaar number before clicking Verify.';
+          errBanner.classList.remove('hidden');
+        }
+        showToast('Please enter a valid 12-digit Aadhaar number before verifying.', 'error');
+        return;
+      }
+
+      if (errBanner) errBanner.classList.add('hidden');
+      residentModalState.aadhaarOtpSent = true;
+      if (otpBox) otpBox.classList.remove('hidden');
+      showToast('OTP sent to the Aadhaar-linked mobile number. (Demo OTP: 123456)', 'info');
+    }
+
+    function validateAadhaarOtp() {
+      const otpInput = document.getElementById('res-aadhaar-otp');
+      const errBanner = document.getElementById('res-modal-error');
+      const otpBox = document.getElementById('aadhaar-otp-box');
+      const verifiedBadge = document.getElementById('aadhaar-verified-badge');
+      const numInput = document.getElementById('res-aadhaar-num');
+      const verifyBtn = document.getElementById('aadhaar-verify-btn');
+
+      const otpVal = (otpInput ? otpInput.value : '').trim();
+      if (otpVal !== '123456') {
+        if (errBanner) {
+          errBanner.textContent = 'Invalid OTP entered. Please check and enter the correct 6-digit OTP (Demo OTP: 123456).';
+          errBanner.classList.remove('hidden');
+        }
+        showToast('Invalid OTP. Please enter 123456 for demo verification.', 'error');
+        return;
+      }
+
+      residentModalState.aadhaarVerified = true;
+      if (errBanner) errBanner.classList.add('hidden');
+      if (otpBox) otpBox.classList.add('hidden');
+      if (verifiedBadge) verifiedBadge.classList.remove('hidden');
+      if (numInput) {
+        numInput.readOnly = true;
+        numInput.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+      }
+      if (verifyBtn) {
+        verifyBtn.disabled = true;
+        verifyBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        verifyBtn.textContent = 'Verified';
+      }
+      showToast('Aadhaar verification completed successfully!', 'success');
+    }
+
     function openAddResidentModal(roomId) {
-      const hostel = getActiveHostel();
       if (state.currentUser.role === 'staff') {
         const staffRec = getLoggedInStaffRecord();
         if (!staffRec || staffRec.permission !== 'add_member') {
@@ -2193,68 +2996,136 @@
       const rm = state.rooms.find(r => r.id === roomId);
       if (!rm) return;
 
-      const occupiedBeds = state.residents
-        .filter(r => r.roomId === rm.id && r.status === 'Active')
-        .map(r => Number(r.bedNumber));
-      const availableBeds = Array.from({ length: rm.capacity }, (_, i) => i + 1).filter(b => !occupiedBeds.includes(b));
+      // Reset modal temp state
+      residentModalState = {
+        photoDataUrl: null,
+        photoName: null,
+        aadhaarFileName: null,
+        aadhaarOtpSent: false,
+        aadhaarVerified: false
+      };
 
       document.getElementById('modal-root').innerHTML = `
-        <div class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div class="card-3d rounded-3xl max-w-xl w-full p-7 relative my-8">
+        <div class="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div class="card-3d rounded-3xl max-w-2xl w-full p-5 sm:p-7 relative my-auto max-h-[92vh] overflow-y-auto">
             <button type="button" onclick="closeModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700">
               <i data-lucide="x" class="w-5 h-5"></i>
             </button>
-            <h3 class="text-xl font-extrabold text-slate-900">Allocate Resident — Room ${rm.roomNumber} (${rm.capacity} Sharing)</h3>
-            <p class="text-xs text-slate-500 mt-1">Select a vacant bed and payment mode (Cash or Online).</p>
+            <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 pr-8">Allocate Resident — Room ${rm.roomNumber} (${rm.capacity} Sharing)</h3>
+            <p class="text-xs text-slate-500 mt-1">First available vacant bed is assigned automatically. Complete all required KYC details below.</p>
 
-            <form onsubmit="submitNewResident(event, '${rm.id}')" class="mt-5 space-y-4">
-              <div class="grid sm:grid-cols-2 gap-4">
+            <!-- Inline Error Banner -->
+            <div id="res-modal-error" class="hidden mt-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-300 text-rose-800 text-xs font-bold leading-relaxed"></div>
+
+            <form onsubmit="submitNewResident(event, '${rm.id}')" novalidate class="mt-5 space-y-5">
+              <!-- Resident Photo Upload or Take Photo -->
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center gap-4">
+                <div class="w-20 h-20 rounded-2xl bg-white border-2 border-dashed border-slate-300 flex items-center justify-center overflow-hidden shrink-0">
+                  <img id="res-photo-preview" src="" alt="Resident Preview" class="hidden w-full h-full object-cover" />
+                  <div id="res-photo-placeholder" class="text-center text-slate-400">
+                    <i data-lucide="user" class="w-7 h-7 mx-auto"></i>
+                    <span class="text-[9px] font-bold block mt-0.5">No Photo</span>
+                  </div>
+                </div>
+                <div class="flex-1 space-y-2">
+                  <label class="block text-xs font-bold text-slate-800">Resident Photo (Upload or Take Photo) *</label>
+                  <div class="flex flex-wrap gap-2">
+                    <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm">
+                      <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                      <span>Upload Photo</span>
+                      <input type="file" accept="image/*" class="hidden" onchange="handleResidentPhotoChange(this)" />
+                    </label>
+                    <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm">
+                      <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                      <span>Take Photo</span>
+                      <input type="file" accept="image/*" capture="user" class="hidden" onchange="handleResidentPhotoChange(this)" />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Basic Info -->
+              <div class="grid sm:grid-cols-2 gap-3.5">
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
                   <input id="res-name" required placeholder="Resident full name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-600" />
                 </div>
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-1">Mobile Number (10 Digits) *</label>
-                  <input id="res-mobile" required pattern="[0-9]{10}" placeholder="e.g., 9876543210" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-600" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Select Vacant Bed *</label>
-                  <select id="res-bed" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold bg-white">
-                    ${availableBeds.map(b => `<option value="${b}">Bed ${b} (Available)</option>`).join('')}
-                  </select>
+                  <input id="res-mobile" required pattern="[0-9]{10}" maxlength="10" placeholder="e.g., 9876543210" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-600" />
                 </div>
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-1">Monthly Rent (₹) *</label>
-                  <input id="res-rent" type="number" required value="${rm.rentPerPerson}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold" />
+                  <input id="res-rent" type="number" required value="${rm.rentPerPerson}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-600" />
                 </div>
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-1">Initial Rent Paid Now (₹) *</label>
-                  <input id="res-paid" type="number" min="0" required value="${rm.rentPerPerson}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Payment Mode *</label>
-                  <select id="res-pay-mode" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold bg-white">
-                    <option value="Online">Online (UPI / Bank Transfer)</option>
-                    <option value="Cash">Cash</option>
-                  </select>
+                  <input id="res-paid" type="number" min="0" required value="${rm.rentPerPerson}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-600" />
                 </div>
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-1">Company / College</label>
-                  <input id="res-org" placeholder="e.g., Infosys / JNTU" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Aadhaar KYC Status</label>
-                  <select id="res-aadhaar" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold bg-white">
-                    <option value="Not Verified">Not Verified</option>
-                    <option value="Verified">Verified</option>
-                    <option value="Verification Failed">Verification Failed</option>
-                  </select>
+                  <input id="res-org" placeholder="e.g., Infosys / JNTU" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-600" />
                 </div>
               </div>
 
-              <div class="flex justify-end gap-2 pt-3">
+              <!-- Emergency Contact & Address -->
+              <div class="grid sm:grid-cols-2 gap-3.5 pt-2 border-t border-slate-100">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Emergency Contact Name *</label>
+                  <input id="res-emerg-name" required placeholder="Parent / Guardian name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-600" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Emergency Contact Number (10 Digits) *</label>
+                  <input id="res-emerg-phone" required pattern="[0-9]{10}" maxlength="10" placeholder="10-digit emergency number" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-600" />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Permanent Address *</label>
+                  <textarea id="res-address" rows="2" required placeholder="House no, street, village/city, state & PIN code" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-600"></textarea>
+                </div>
+              </div>
+
+              <!-- Aadhaar Upload + Number + OTP Verification -->
+              <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-800 mb-1">Aadhaar Card Upload (Image / PDF) *</label>
+                  <input id="res-aadhaar-file" type="file" accept="image/*,.pdf" onchange="handleAadhaarFileChange(this)" class="w-full text-[11px] file:mr-2.5 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:bg-indigo-600 file:text-white file:font-bold" />
+                  <div id="aadhaar-file-status" class="text-[11px] text-slate-500 mt-1">No file selected yet.</div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-800 mb-1">Aadhaar Number (12 Digits) *</label>
+                  <div class="flex gap-2">
+                    <input id="res-aadhaar-num" maxlength="12" placeholder="Enter 12-digit Aadhaar number" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold tracking-wider outline-none focus:ring-2 focus:ring-indigo-600" />
+                    <button id="aadhaar-verify-btn" type="button" onclick="sendAadhaarOtp()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shrink-0 shadow-sm">
+                      Verify
+                    </button>
+                  </div>
+
+                  <!-- Verified Badge -->
+                  <div id="aadhaar-verified-badge" class="hidden mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+                    <span>Aadhaar Verified</span>
+                  </div>
+
+                  <!-- Inline OTP Verification Box -->
+                  <div id="aadhaar-otp-box" class="hidden mt-3 p-3.5 rounded-xl bg-white border border-indigo-200 space-y-2">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-extrabold text-indigo-950">Enter 6-Digit OTP</span>
+                      <span class="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">Demo OTP: 123456</span>
+                    </div>
+                    <div class="flex gap-2">
+                      <input id="res-aadhaar-otp" maxlength="6" placeholder="123456" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-extrabold tracking-widest outline-none focus:ring-2 focus:ring-emerald-600" />
+                      <button type="button" onclick="validateAadhaarOtp()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shrink-0">
+                        Validate OTP
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex justify-end gap-2 pt-2">
                 <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600">Cancel</button>
-                <button type="submit" class="btn-3d-emerald px-5 py-2.5 rounded-xl text-white text-xs font-extrabold">Confirm Check-In</button>
+                <button type="submit" class="btn-3d-emerald px-6 py-2.5 rounded-xl text-white text-xs font-extrabold">Confirm Check-In</button>
               </div>
             </form>
           </div>
@@ -2265,18 +3136,47 @@
 
     function submitNewResident(e, roomId) {
       e.preventDefault();
+      const errBanner = document.getElementById('res-modal-error');
       const hostel = getActiveHostel();
       const rm = state.rooms.find(r => r.id === roomId);
       if (!hostel || !rm) return;
 
       const name = document.getElementById('res-name').value.trim();
       const mobile = document.getElementById('res-mobile').value.trim();
-      const bedNumber = Number(document.getElementById('res-bed').value);
       const monthlyRent = Number(document.getElementById('res-rent').value);
       const paidNow = Number(document.getElementById('res-paid').value);
-      const payMode = document.getElementById('res-pay-mode').value;
       const org = document.getElementById('res-org').value.trim();
-      const aadhaarStatus = document.getElementById('res-aadhaar').value;
+      const emergName = document.getElementById('res-emerg-name').value.trim();
+      const emergPhone = document.getElementById('res-emerg-phone').value.trim();
+      const address = document.getElementById('res-address').value.trim();
+
+      const missing = [];
+      if (!residentModalState.photoDataUrl) missing.push('Resident Photo (Upload or Take Photo)');
+      if (!name) missing.push('Full Name');
+      if (!/^\d{10}$/.test(mobile)) missing.push('Valid 10-digit Mobile Number');
+      if (!emergName) missing.push('Emergency Contact Name');
+      if (!/^\d{10}$/.test(emergPhone)) missing.push('Valid 10-digit Emergency Contact Number');
+      if (!address) missing.push('Permanent Address');
+      if (!residentModalState.aadhaarFileName) missing.push('Aadhaar Card Upload');
+      if (!residentModalState.aadhaarVerified) missing.push('Aadhaar OTP Verification');
+
+      if (missing.length > 0) {
+        const msg = `Please complete all required fields before submitting: ${missing.join(', ')}.`;
+        if (errBanner) {
+          errBanner.textContent = msg;
+          errBanner.classList.remove('hidden');
+          errBanner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        showToast(msg, 'error');
+        return;
+      }
+
+      // Auto-assign the first available vacant bed behind the scenes
+      const occupiedBeds = state.residents
+        .filter(r => r.roomId === rm.id && r.status === 'Active')
+        .map(r => Number(r.bedNumber));
+      const availableBeds = Array.from({ length: rm.capacity }, (_, i) => i + 1).filter(b => !occupiedBeds.includes(b));
+      const bedNumber = availableBeds[0] || 1;
 
       const pendingAmount = Math.max(0, monthlyRent - paidNow);
       const advanceAmount = Math.max(0, paidNow - monthlyRent);
@@ -2287,7 +3187,11 @@
         name,
         mobile,
         companyOrCollege: org,
-        aadhaarStatus,
+        emergencyName: emergName,
+        emergencyPhone: emergPhone,
+        permanentAddress: address,
+        photoUploaded: true,
+        aadhaarStatus: 'Verified',
         roomId: rm.id,
         roomNumberSnapshot: rm.roomNumber,
         bedNumber,
@@ -2310,8 +3214,8 @@
           hostelId: hostel.id,
           residentId: newRes.id,
           amount: paidNow,
-          mode: payMode,
-          utr: payMode === 'Cash' ? 'Cash' : `UTR${Date.now().toString().slice(-8)}`,
+          mode: 'Online',
+          utr: `UTR${Date.now().toString().slice(-8)}`,
           date: new Date().toISOString().slice(0, 10),
           status: 'Verified',
           receiptNo: 'RCP-' + Date.now().toString().slice(-5),
@@ -2330,14 +3234,14 @@
         });
         saveState();
         closeModal();
-        showToast(`Resident allocated to Room ${rm.roomNumber}. Owner notified: "In ${rm.roomNumber} your staff added a hostel member please check."`, 'success');
+        showToast(`Resident allocated to Room ${rm.roomNumber}, Bed ${bedNumber}. Owner notified.`, 'success');
         render();
         return;
       }
 
       saveState();
       closeModal();
-      showToast(`Resident ${name} (${maskPhone(mobile)}) allocated to Room ${rm.roomNumber}, Bed ${bedNumber}.`);
+      showToast(`Resident ${name} (${maskPhone(mobile)}) allocated to Room ${rm.roomNumber}, Bed ${bedNumber} with verified Aadhaar KYC.`);
       render();
     }
 
@@ -2378,7 +3282,7 @@
               </button>
             </div>
 
-            <div class="grid grid-cols-4 gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
                 <div class="text-[11px] font-bold text-slate-500">Monthly Rent</div>
                 <div class="text-base font-extrabold text-slate-900 mt-0.5">${formatINR(res.monthlyRent)}</div>
@@ -2451,7 +3355,7 @@
 
             <div>
               <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">Verified Payment Ledger</h4>
-              <div class="border border-slate-200 rounded-2xl overflow-hidden bg-white">
+              <div class="border border-slate-200 rounded-2xl overflow-x-auto bg-white">
                 <table class="w-full text-left text-xs">
                   <thead class="bg-slate-50 text-[11px] font-bold text-slate-500">
                     <tr>
@@ -2513,7 +3417,7 @@
     function openSavedScreenshotPreview(paymentId) {
       const p = state.payments.find(x => x.id === paymentId);
       if (!p) return;
-      alert(`Saved Payment Screenshot Preview\n\nReceipt No: ${p.receiptNo}\nExtracted UTR: ${p.utr}\nAmount: ${formatINR(p.amount)}\nFile: ${p.screenshotName || 'verified_upi_receipt.png'}\nDate: ${p.date}`);
+      showToast(`Saved Screenshot: <strong>${p.screenshotName || 'verified_upi_receipt.png'}</strong> | Receipt: ${p.receiptNo} | UTR: ${p.utr} | ${formatINR(p.amount)}`, 'info');
     }
 
     function openVacantAdjustmentForm() {
@@ -2996,8 +3900,6 @@
 
     // =========================================================================
     // OWNER SETTINGS MODULE
-    // - Granular Staff Permission Selection:
-    //   "Just Viewing Vacant Rooms" vs "Adding Members & Viewing Vacant Rooms"
     // =========================================================================
     function renderOwnerSettingsModule() {
       const hostel = getActiveHostel();
@@ -3054,7 +3956,6 @@
             </form>
           </div>
 
-          <!-- Staff Accounts with Granular Permission Selection -->
           <div class="card-3d rounded-3xl p-6 space-y-5">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
@@ -3069,7 +3970,7 @@
               </button>
             </div>
 
-            <div class="border border-slate-200 rounded-2xl overflow-hidden bg-white">
+            <div class="border border-slate-200 rounded-2xl overflow-x-auto bg-white">
               <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 text-[11px] font-extrabold uppercase text-slate-500">
                   <tr>
@@ -3095,7 +3996,7 @@
                             ${isAddPerm ? 'View Vacant + Add Members' : 'Just View Vacant Rooms'}
                           </span>
                         </td>
-                        <td class="py-3 px-4 text-right space-x-2">
+                        <td class="py-3 px-4 text-right space-x-2 whitespace-nowrap">
                           <button type="button" onclick="toggleStaffPermission('${st.id}')" class="text-indigo-600 hover:underline font-bold">Switch Perm</button>
                           <button type="button" onclick="removeStaffAccount('${st.id}')" class="text-rose-600 hover:underline font-bold">Remove</button>
                         </td>
@@ -3238,8 +4139,6 @@
 
     // =========================================================================
     // STAFF PORTAL
-    // - Always reflects live Owner Room Size (capacity) updates
-    // - Respects exact assigned permission ('view_vacant' vs 'add_member')
     // =========================================================================
     function renderStaffVacantRoomsOnly() {
       const hostel = getActiveHostel();
@@ -3354,6 +4253,11 @@
         root.innerHTML = renderAppShell();
       }
       lucide.createIcons();
+    }
+
+    // Lock history on initial load so Back button stays on the login page
+    if (!state.currentUser) {
+      lockLoginHistory();
     }
 
     render();
